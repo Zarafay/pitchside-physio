@@ -555,7 +555,7 @@ function Header() {
         {process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1" ? "Test site" : "Local preview"}{" "}
         <span className="banner-detail">
           {process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1"
-            ? "· Email limited to test accounts · Payments disabled"
+            ? "· Payments disabled"
             : "· Synthetic listings · Payments simulated"}
         </span>
       </div>
@@ -1575,7 +1575,7 @@ function AuthPage({
               ? "Enter the six-digit code from your latest verification email."
               : register
                 ? process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1"
-                  ? "Only approved test addresses can receive verification codes. Use test details and keep personal documents off this site."
+                  ? "We’ll email you a six-digit code. Use test details and keep personal documents off this site."
                   : "Create your account and find your place in the game."
                 : "Sign in to your Pitchside workspace."}
           </p>

@@ -72,8 +72,16 @@ export function createSmtpEmailTransport(
       if (!prepared.delete(attempt)) throw new EmailTransportError("permanent");
       const recipient =
         typeof mail.to === "string" ? mail.to.toLowerCase() : "";
+      // Only the Auth dispatcher sets this action, from a DB claim bound to
+      // the encrypted payload. Guest and notification senders stay restricted.
+      const publicAuth =
+        process.env.VERCEL === "1" &&
+        process.env.APP_ENV === "staging" &&
+        attempt.family === "auth" &&
+        (attempt.authAction === "signup" || attempt.authAction === "recovery");
       if (
-        !allowed.has(recipient) ||
+        !z.email().max(320).safeParse(recipient).success ||
+        (!publicAuth && !allowed.has(recipient)) ||
         mail.from !== sender ||
         mail.cc ||
         mail.bcc ||

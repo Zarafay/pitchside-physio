@@ -164,7 +164,7 @@ export async function dispatchAuthEmail(
   const prepared: {
     item: Item;
     mail: SendMailOptions;
-    attempt: { deliveryId: string; claimToken: string; family: "auth" };
+    attempt: { deliveryId: string; claimToken: string; family: "auth"; authAction: string };
   }[] = [];
   try {
     for (const item of c.deliveries) {
@@ -176,6 +176,7 @@ export async function dispatchAuthEmail(
           deliveryId: item.id,
           claimToken: item.attempt_token,
           family: "auth",
+          authAction: c.action,
         },
       });
     }

@@ -104,3 +104,39 @@ it("does not equate an uncertain recipient response with acceptance", async () =
     outcome: "ambiguous",
   });
 });
+
+it.each(["signup", "recovery"])("admits a new %s address only for hosted Auth", async (authAction) => {
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("APP_ENV", "staging");
+  try {
+    const f = fixture();
+    const recipient = "fresh@example.test";
+    const attempt = { ...f.attempt, family: "auth" as const, authAction };
+    f.smtp.sendMail.mockResolvedValue({ messageId: "receipt", accepted: [recipient], rejected: [] });
+    await f.transport.prepare!(attempt);
+    await expect(f.transport.send({ ...f.mail, to: recipient }, attempt)).resolves.toMatchObject({ messageId: "receipt" });
+    expect(f.smtp.sendMail).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it.each([
+  ["1", "invite", "new@example.test"],
+  ["1", "email_change", "new@example.test"],
+  ["1", "signup", "a@example.test,b@example.test"],
+  ["0", "signup", "new@example.test"],
+  ["1", "", "new@example.test"],
+])("keeps other mail restricted for Vercel=%s action=%s", async (hosted, authAction, to) => {
+  vi.stubEnv("VERCEL", hosted);
+  vi.stubEnv("APP_ENV", "staging");
+  try {
+    const f = fixture();
+    const attempt = authAction ? { ...f.attempt, family: "auth" as const, authAction } : f.attempt;
+    await f.transport.prepare!(attempt);
+    await expect(f.transport.send({ ...f.mail, to }, attempt)).rejects.toMatchObject({ outcome: "permanent" });
+    expect(f.smtp.sendMail).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

@@ -189,11 +189,20 @@ export function persistentRateLimiter(
       capacity = category === "api" ? 300 : 30;
     }
     try {
-      const budget = await consumeRateLimit(
+      let budget = await consumeRateLimit(
         db,
         rateLimitKey(secret, scope, subject),
         capacity,
       );
+      if (
+        budget.allowed && mode === "ip" && process.env.VERCEL === "1" &&
+        req.method === "POST" &&
+        /^\/api\/auth\/(register|resend-verification|password-reset)\/?$/.test(path)
+      ) {
+        budget = await consumeRateLimit(
+          db, rateLimitKey(secret, "ip:auth-mail:v1", subject), 10, 600,
+        );
+      }
       if (!budget.allowed) {
         res.setHeader("Retry-After", budget.retry_after);
         return res.status(429).json({

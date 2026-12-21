@@ -125,7 +125,7 @@ server.get("/api/health", async (_req, res) => {
     status: "ok",
     environment: isVercel ? "staging" : "local",
     payments: isVercel ? "stripe_test" : "simulated",
-    email: isVercel ? "restricted-smtp" : "local-capture",
+    email: isVercel ? "smtp-auth" : "local-capture",
     realtime: live?.status() ?? { ready: false, connections: 0, pending: 0 },
     workers: {
       mode: workerMode,

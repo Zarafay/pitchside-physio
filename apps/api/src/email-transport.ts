@@ -14,6 +14,7 @@ export type EmailAttempt = {
   deliveryId: string;
   claimToken: string;
   family?: "auth";
+  authAction?: string;
 };
 export type EmailTransport = {
   kind: "mailpit" | "ses" | "smtp";
