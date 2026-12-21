@@ -263,30 +263,34 @@ server.use(
 );
 class AppModule {}
 Module({})(AppModule);
-const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
-  logger: ["error", "warn"],
-});
-live = createConversationLiveRuntime(app.getHttpServer(), liveStore);
-await live.start();
-if (isVercel) {
-  await app.listen(Number(process.env.PORT || 3000));
-} else {
-  await app.listen(4100, "127.0.0.1");
-  console.log("Pitchside API http://127.0.0.1:4100 (local only)");
-  if (workerMode === "embedded") workers.start({ keepAlive: false });
-  const shutdown = createRuntimeShutdown({
-    stopWorkers: () => workers.stop(),
-    closeIngress: async () => {
-      await live?.stop();
-      await app.close();
-    },
-    closeResources: () => pool.end(),
-    report: (reason) =>
-      console.error("Runtime shutdown incomplete", { reason }),
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
+    logger: ["error", "warn"],
   });
-  const close = () => {
-    void shutdown().then((ok) => process.exit(ok ? 0 : 1));
-  };
-  process.on("SIGINT", close);
-  process.on("SIGTERM", close);
+  live = createConversationLiveRuntime(app.getHttpServer(), liveStore);
+  if (isVercel) {
+    void live.start();
+    await app.listen(Number(process.env.PORT || 3000));
+  } else {
+    await live.start();
+    await app.listen(4100, "127.0.0.1");
+    console.log("Pitchside API http://127.0.0.1:4100 (local only)");
+    if (workerMode === "embedded") workers.start({ keepAlive: false });
+    const shutdown = createRuntimeShutdown({
+      stopWorkers: () => workers.stop(),
+      closeIngress: async () => {
+        await live?.stop();
+        await app.close();
+      },
+      closeResources: () => pool.end(),
+      report: (reason) =>
+        console.error("Runtime shutdown incomplete", { reason }),
+    });
+    const close = () => {
+      void shutdown().then((ok) => process.exit(ok ? 0 : 1));
+    };
+    process.on("SIGINT", close);
+    process.on("SIGTERM", close);
+  }
 }
+void bootstrap();

@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
+  "regions": ["sin1"],
   "services": {
     "web": {
       "root": "apps/web",
@@ -33,6 +34,7 @@
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": { "service": "api" } },
+    { "source": "/", "destination": { "service": "web" } },
     { "source": "/:path*", "destination": { "service": "web" } }
   ],
   "crons": [{ "path": "/api/cron/recover", "schedule": "15 3 * * *" }]
