@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","strict":true,"esModuleInterop":true,"skipLibCheck":true,"resolveJsonModule":true,"noEmit":true,"allowImportingTsExtensions":true,"types":["node"]},"include":["apps/api/**/*.ts","scripts/**/*.ts","packages/**/*.ts","tests/**/*.ts"],"exclude":["node_modules","tmp"]}

@@ -1,0 +1,2737 @@
+{
+  "scope": "Local runtime event additions and implementation annotations; not production-delivery evidence. Original audit PDF remains a historical 129-event specification.",
+  "patches": {
+    "organisation.invited": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Explicit owner invitation to exact email; current owner, generation and expiry checked; verified matching account must accept before membership."
+    },
+    "organisation.invite_accepted": {
+      "status": "implemented_local"
+    },
+    "organisation.payer_changed": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Current organisation manager proposal plus explicit target acceptance for unchanged future fixture; no payment or existing booking transfer"
+    },
+    "document.upload_rejected": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/document-quarantine.test.ts; output/implementation/document-quarantine-verification.json"
+    },
+    "job.removed_by_admin": {
+      "status": "implemented_local",
+      "implementation_evidence": {
+        "producer": "apps/api/src/routes-admin-management.ts",
+        "tests": "tests/integration.test.ts \u2014 inappropriate advert removal",
+        "scope": "local API, inbox/email capture; cloud provider delivery remains unavailable"
+      }
+    },
+    "advert.expired": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/advert-lifecycle.test.ts; paid-period/cutoff separation, phase/cycle/date/audience guards, simulated renewal only"
+    },
+    "advert.filled": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/integration.test.ts: Ongoing-role recruitment lifecycle; output/implementation/recruitment-verification.json"
+    },
+    "application.withdrawn": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/integration.test.ts: Ongoing-role recruitment lifecycle; output/implementation/recruitment-verification.json"
+    },
+    "document.received": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/document-quarantine.test.ts; output/implementation/document-quarantine-verification.json"
+    },
+    "document.scan_failed": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/document-quarantine.test.ts; output/implementation/document-quarantine-verification.json"
+    },
+    "document.scan_retry_requested": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/document-quarantine.test.ts; output/implementation/document-quarantine-verification.json"
+    },
+    "credential.expiry_reminder": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/credential-notifications.test.ts; output/implementation/credential-renewal-verification.json"
+    },
+    "credential.expired": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/credential-notifications.test.ts; output/implementation/credential-renewal-verification.json"
+    },
+    "verification.rejected": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/credential-notifications.test.ts; output/implementation/credential-renewal-verification.json"
+    },
+    "account.practitioner_registered": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/registration-notifications.test.ts; Auth transaction receipt, current administrator checks and exact-account review link"
+    },
+    "advert.expiry_reminder": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/advert-lifecycle.test.ts; paid-period/cutoff separation, phase/cycle/date/audience guards, simulated renewal only"
+    },
+    "advert.renewed": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/advert-lifecycle.test.ts; paid-period/cutoff separation, phase/cycle/date/audience guards, simulated renewal only"
+    },
+    "profile.photo_updated": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/profile-photos.test.ts; local sanitised storage and context-authorised access; no Cloudinary uploads"
+    },
+    "profile.photo_removed": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/profile-photos.test.ts; local sanitised storage and context-authorised access; no Cloudinary uploads"
+    },
+    "organisation.created": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/organisation-context.test.ts; explicit per-request team context and independent membership roles"
+    },
+    "organisation.ownership_requested": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/ownership-handover.test.ts; explicit password confirmation, revision-bound consent and atomic unchanged booking obligations"
+    },
+    "organisation.ownership_accepted": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/ownership-handover.test.ts; explicit password confirmation, revision-bound consent and atomic unchanged booking obligations"
+    },
+    "organisation.ownership_declined": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/ownership-handover.test.ts; explicit password confirmation, revision-bound consent and atomic unchanged booking obligations"
+    },
+    "organisation.ownership_revoked": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/ownership-handover.test.ts; explicit password confirmation, revision-bound consent and atomic unchanged booking obligations"
+    },
+    "organisation.ownership_expired": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/ownership-handover.test.ts; explicit password confirmation, revision-bound consent and atomic unchanged booking obligations"
+    },
+    "account.export_ready": {
+      "implementation_evidence": "tests/account-export.test.ts",
+      "trigger_and_guard": "Private account snapshot committed; self-only; current non-suspended account and non-expired non-replaced archive required at fanout and dispatch; password-confirmed authenticated download; no archive attachment.",
+      "status": "implemented_local"
+    },
+    "account.deletion_requested": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Verified password-confirmed deletion review intake; no erasure; current request version/state and self/current-admin audience rechecked at fanout and SMTP.",
+      "implementation_evidence": "tests/deletion-requests.test.ts"
+    },
+    "replacement.requested": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/replacement-cover.test.ts; docs/replacement-cover.md; local in-app/email only; production push/provider delivery pending"
+    },
+    "replacement.match_found": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/replacement-cover.test.ts; docs/replacement-cover.md; local in-app/email only; production push/provider delivery pending"
+    },
+    "replacement.confirmed": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/replacement-cover.test.ts; docs/replacement-cover.md; local in-app/email only; production push/provider delivery pending"
+    },
+    "job.unfilled_reminder": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Provisional 24/2-hour windows before arrival; only the current window, open unremoved fixture, no live booking, active authorized requester, unchanged job version/arrival; receipt and outbox commit atomically.",
+      "implementation_evidence": "tests/unfilled-fixtures.test.ts; local scheduler, fanout and pre-SMTP guards; output/implementation/unfilled-fixtures-verification.json"
+    },
+    "verification.more_information": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/credential-information.test.ts; private request/reply history, version and audience guards, scan/expiry approval gates and local SMTP evidence",
+      "trigger_and_guard": "Committed information request or practitioner response; exact current request/review version and active owner/admin authority rechecked before fanout and SMTP; explanations remain behind login"
+    },
+    "verification.resubmitted": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/credential-information.test.ts; private request/reply history, version and audience guards, scan/expiry approval gates and local SMTP evidence",
+      "trigger_and_guard": "Committed information request or practitioner response; exact current request/review version and active owner/admin authority rechecked before fanout and SMTP; explanations remain behind login"
+    },
+    "reschedule.proposed": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed proposal generation or decision with current booking schedule version; pending proposals require live DB deadline and authority; all notices require current recipient access, exact proposal generation and no newer proposal at fanout and SMTP.",
+      "implementation_evidence": "tests/reschedule-lifecycle.test.ts; bounded 24h/original/proposed-arrival deadline, booking-first locks, post-wait clock check, retained original reservation, local SMTP captures"
+    },
+    "reschedule.accepted": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed proposal generation or decision with current booking schedule version; pending proposals require live DB deadline and authority; all notices require current recipient access, exact proposal generation and no newer proposal at fanout and SMTP.",
+      "implementation_evidence": "tests/reschedule-lifecycle.test.ts; bounded 24h/original/proposed-arrival deadline, booking-first locks, post-wait clock check, retained original reservation, local SMTP captures"
+    },
+    "reschedule.declined": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed proposal generation or decision with current booking schedule version; pending proposals require live DB deadline and authority; all notices require current recipient access, exact proposal generation and no newer proposal at fanout and SMTP.",
+      "implementation_evidence": "tests/reschedule-lifecycle.test.ts; bounded 24h/original/proposed-arrival deadline, booking-first locks, post-wait clock check, retained original reservation, local SMTP captures"
+    },
+    "reschedule.expired": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed proposal generation or decision with current booking schedule version; pending proposals require live DB deadline and authority; all notices require current recipient access, exact proposal generation and no newer proposal at fanout and SMTP.",
+      "implementation_evidence": "tests/reschedule-lifecycle.test.ts; bounded 24h/original/proposed-arrival deadline, booking-first locks, post-wait clock check, retained original reservation, local SMTP captures"
+    },
+    "chargeback.opened": {
+      "status": "partial_local",
+      "implementation_evidence": "tests/provider-disputes.test.ts; signed offline provider observations, admin case and notifications. Provider balance reconciliation, evidence submission and settlement resolution remain unimplemented.",
+      "trigger_and_guard": "Signed sandbox dispute snapshot mapped to captured booking; current active administrator, exact dispute revision and current phase rechecked at fanout and SMTP; closed status retains financial/service review hold.",
+      "email_subject": "A payment dispute needs review"
+    },
+    "chargeback.closed": {
+      "status": "partial_local",
+      "implementation_evidence": "tests/provider-disputes.test.ts; signed offline provider observations, admin case and notifications. Provider balance reconciliation, evidence submission and settlement resolution remain unimplemented."
+    },
+    "chargeback.funds_withdrawn": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/provider-balances.test.ts; signed offline provider fixtures, local inbox/email only; live provider and settlement reconciliation remain release gates"
+    },
+    "chargeback.funds_reinstated": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/provider-balances.test.ts; signed offline provider fixtures, local inbox/email only; live provider and settlement reconciliation remain release gates"
+    },
+    "chargeback.deadline_reminder": {
+      "status": "implemented_local",
+      "timing": "on_versioned_due_schedule",
+      "implementation_evidence": "tests/provider-dispute-deadlines.test.ts; local scheduler, current admin and phase/version guards; provider submission/retrieval remains separate"
+    },
+    "chargeback.deadline_passed": {
+      "status": "implemented_local",
+      "timing": "on_versioned_due_schedule",
+      "implementation_evidence": "tests/provider-dispute-deadlines.test.ts; local scheduler, current admin and phase/version guards; provider submission/retrieval remains separate"
+    },
+    "finance.recovery_retried": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/provider-recovery.test.ts; offline provider API adapter and local inbox/SMTP only"
+    },
+    "finance.recovery_resumed": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/provider-recovery.test.ts; offline provider API adapter and local inbox/SMTP only"
+    },
+    "refund.requested": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Durable administrator refund instruction committed with payout hold; current request revision and current payer/admin audience rechecked at fanout and SMTP. Not a settlement confirmation.",
+      "implementation_evidence": "tests/refund-requests.test.ts"
+    },
+    "ops.worker_unhealthy": {
+      "status": "implemented_local"
+    },
+    "job.reopened": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Current authorised manager reopens an unbooked closed fixture before arrival; one immutable command per prior version; fresh version-bound matching and quote reconfirmation."
+    },
+    "cancellation.decided": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed local cancellation approval/decline with immutable final case review version and original/current participant guards; provider-funded resolution remains gated by verified settlement."
+    },
+    "conversation.access_changed": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Existing team-thread access changes during locked invitation acceptance, member role/removal or ownership handover. One immutable self-directed receipt per actual change; safe Inbox link, current active recipient, no revoked content. Future case/support policy transitions remain pending.",
+      "implementation_evidence": "tests/conversation-access-notices.test.ts; output/implementation/conversation-access-notices-verification.json"
+    },
+    "conversation.closed": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Explicit authorised close under provisional lifecycle policy. Versioned immutable transition; current member/active account and matching current state at fanout/send. Active bookings or unresolved cases cannot be closed.",
+      "implementation_evidence": "tests/conversation-lifecycle.test.ts; docs/conversation-lifecycle.md; output/implementation/conversation-lifecycle-verification.json; local captured SMTP and Expo-web only, native/live delivery pending"
+    },
+    "support.case_assigned": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed versioned support transition; immutable event binding, current active account and original audience; assignment requires current assignee admin, status requires current admin or requester conversation access. Superseded transitions suppressed.",
+      "implementation_evidence": "tests/support-cases.test.ts; docs/support-cases.md; output/implementation/support-case-verification.json; web/Expo-web and local SMTP verified; deadlines/native/live provider pending"
+    },
+    "support.case_status_changed": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed versioned support transition; immutable event binding, current active account and original audience; assignment requires current assignee admin, status requires current admin or requester conversation access. Superseded transitions suppressed.",
+      "implementation_evidence": "tests/support-cases.test.ts; docs/support-cases.md; output/implementation/support-case-verification.json; web/Expo-web and local SMTP verified; deadlines/native/live provider pending",
+      "recipient_selectors": [
+        "SUPPORT_CASE_PARTIES"
+      ]
+    },
+    "support.response_overdue": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Saved staff-response phase exceeds its snapshotted provisional target. One immutable receipt per phase; active unresolved case, open conversation/current requester access, original current administrator audience at fanout/send/read. Paused, resolved and superseded phases are suppressed.",
+      "implementation_evidence": "tests/support-response.test.ts; docs/support-response-deadlines.md; output/implementation/support-response-verification.json; 77 focused checks, web/Expo-web and local SMTP; native/live delivery pending"
+    },
+    "transfer.submitted": {
+      "status": "implemented_local",
+      "implementation_evidence": "apps/api/src/payments/practitioner-transfers.ts; tests/practitioner-transfers.test.ts; exact local Mailpit delivery and revision/recipient guards; offline provider only, no bank payout confirmation"
+    },
+    "transfer.failed": {
+      "status": "implemented_local",
+      "implementation_evidence": "apps/api/src/payments/practitioner-transfers.ts; tests/practitioner-transfers.test.ts; exact local Mailpit delivery and revision/recipient guards; offline provider only, no bank payout confirmation"
+    },
+    "payout.reversed": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Verified signed or recovered provider transfer cumulative reversal, or current MFA administrator exact read-only reconciliation. Original booking/platform/destination/source charge/amount/currency bind the instruction; only increasing totals create an immutable adjustment. Current revision and practitioner/current-admin recipient guard every channel. This is connected-account transfer reversal, not customer refund or bank payout confirmation.",
+      "implementation_evidence": "tests/transfer-reversals.test.ts; docs/transfer-reversals.md; offline signed fixtures and Mailpit only"
+    },
+    "payout.pending": {
+      "status": "implemented_local",
+      "implementation_evidence": "apps/api/src/payments/bank-payouts.ts; local verification in progress, provider/native acceptance pending",
+      "trigger_and_guard": "Current connected-account provider read after authenticated payout invalidation, original platform/account/payout binding, generation-fenced commit and current recipient/revision checks. Account-level payout only; no inferred booking allocation. Paid can later become failed. Existing booking-based simulator events remain separate."
+    },
+    "payout.paid": {
+      "status": "implemented_local",
+      "implementation_evidence": "apps/api/src/payments/bank-payouts.ts; local verification in progress, provider/native acceptance pending",
+      "trigger_and_guard": "Current connected-account provider read after authenticated payout invalidation, original platform/account/payout binding, generation-fenced commit and current recipient/revision checks. Account-level payout only; no inferred booking allocation. Paid can later become failed. Existing booking-based simulator events remain separate."
+    },
+    "payout.failed": {
+      "status": "implemented_local",
+      "implementation_evidence": "apps/api/src/payments/bank-payouts.ts; local verification in progress, provider/native acceptance pending",
+      "trigger_and_guard": "Current connected-account provider read after authenticated payout invalidation, original platform/account/payout binding, generation-fenced commit and current recipient/revision checks. Account-level payout only; no inferred booking allocation. Paid can later become failed. Existing booking-based simulator events remain separate."
+    },
+    "advert.refund_updated": {
+      "status": "partial_local",
+      "trigger_and_guard": "Committed instruction or execution phase; current revision/status, original payer or current finance recipient. Command/refresh, signed sandbox events, bounded discovery and authenticated exact-event recovery feed guarded processing. Unbound recovery requires original creation request/idempotency proof within the dispatch window. Managed review resolution requires an immutable audited receipt and atomic verified settlement; conflicting unmanaged evidence stays held.",
+      "implementation_limits": "Local dispatch/refresh, signed callbacks, polling/discovery, exact-event import, ignored-evidence reclassification and managed review resolution verified with offline providers. Web and Expo-web now exercise record, interrupted-response retry, cancel, dispatch, refresh, recovery and managed review controls. Unmanaged external refunds, retained-account new-instruction remediation, unavailable original events and physical native/actual provider acceptance remain pending.",
+      "implementation_evidence": [
+        "apps/api/src/payments/advert-refund-instructions.ts",
+        "apps/api/src/payments/advert-notifications.ts",
+        "tests/advert-refund-instructions.test.ts",
+        "apps/api/src/payments/advert-refund-execution.ts",
+        "supabase/migrations/202612070126_advert_refund_execution.sql",
+        "tests/advert-refund-execution.test.ts",
+        "apps/api/src/payments/advert-refund-events.ts",
+        "supabase/migrations/202612070128_advert_refund_events.sql",
+        "supabase/migrations/202612070129_advert_refund_request_proof.sql",
+        "tests/advert-refund-events.test.ts",
+        "apps/api/src/payments/advert-refund-recovery.ts",
+        "supabase/migrations/202612070130_advert_refund_recovery.sql",
+        "tests/advert-refund-recovery.test.ts",
+        "apps/api/src/payments/advert-refund-review.ts",
+        "tests/advert-refund-review.test.ts",
+        "output/implementation/advert-refund-review-ui-evidence.json",
+        "output/implementation/advert-refund-review-restore.json",
+        "output/implementation/advert-refund-actions-ui-evidence.json",
+        "output/implementation/advert-refund-actions-verification.json"
+      ]
+    },
+    "payout.details_changed": {
+      "status": "implemented_local",
+      "trigger_and_guard": "A provider-verified complete destination list matches across two bounded pagination passes. Initial observation creates a silent baseline; subsequent canonical destination/default/expiry changes commit an immutable receipt with the new digest and outbox event in the same transaction. Current claimed generation, lease and active practitioner must still match. Only the original active practitioner can read or receive the historical security notice.",
+      "implementation_evidence": [
+        "apps/api/src/payments/connect-destinations.ts",
+        "apps/api/src/payments/connect-accounts.ts",
+        "apps/api/src/payments/connect-webhook.ts",
+        "supabase/migrations/202612070135_payout_destination_notices.sql",
+        "tests/connect-destinations.test.ts"
+      ],
+      "implementation_limits": "Verified against injected providers and signed synthetic webhook envelopes locally. Notices report observed destination changes, not a complete provider-side audit log; rapid changes between checks may not be individually observed. Actual provider/device delivery and approved security retention remain pending."
+    },
+    "booking.details_proposed": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/booking-detail-changes.test.ts; tests/booking-details-client.test.ts; output/implementation/booking-details-verification.json",
+      "trigger_and_guard": "Immutable private before/after snapshots, current original-party consent, job/schedule version and arrival-bounded deadline, eligibility on acceptance, both sides of active replacement chains protected, exact command replay, atomic outbox. Current recipient access is rechecked for API, Supabase inbox reads, email and push; pending dispatch requires a live proposal. Notifications contain no proposed contact or instruction text.",
+      "recipient_selectors": [
+        "BOOKING_MANAGERS",
+        "SELECTED_PRACTITIONER",
+        "PAYER"
+      ]
+    },
+    "booking.details_changed": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/booking-detail-changes.test.ts; tests/booking-details-client.test.ts; output/implementation/booking-details-verification.json",
+      "trigger_and_guard": "Immutable private before/after snapshots, current original-party consent, job/schedule version and arrival-bounded deadline, eligibility on acceptance, both sides of active replacement chains protected, exact command replay, atomic outbox. Current recipient access is rechecked for API, Supabase inbox reads, email and push; pending dispatch requires a live proposal. Notifications contain no proposed contact or instruction text.",
+      "recipient_selectors": [
+        "BOOKING_MANAGERS",
+        "SELECTED_PRACTITIONER",
+        "PAYER"
+      ]
+    },
+    "booking.details_declined": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/booking-detail-changes.test.ts; tests/booking-details-client.test.ts; output/implementation/booking-details-verification.json",
+      "trigger_and_guard": "Immutable private before/after snapshots, current original-party consent, job/schedule version and arrival-bounded deadline, eligibility on acceptance, both sides of active replacement chains protected, exact command replay, atomic outbox. Current recipient access is rechecked for API, Supabase inbox reads, email and push; pending dispatch requires a live proposal. Notifications contain no proposed contact or instruction text.",
+      "recipient_selectors": [
+        "BOOKING_MANAGERS",
+        "SELECTED_PRACTITIONER",
+        "PAYER"
+      ]
+    },
+    "booking.details_withdrawn": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/booking-detail-changes.test.ts; tests/booking-details-client.test.ts; output/implementation/booking-details-verification.json",
+      "trigger_and_guard": "Immutable private before/after snapshots, current original-party consent, job/schedule version and arrival-bounded deadline, eligibility on acceptance, both sides of active replacement chains protected, exact command replay, atomic outbox. Current recipient access is rechecked for API, Supabase inbox reads, email and push; pending dispatch requires a live proposal. Notifications contain no proposed contact or instruction text.",
+      "recipient_selectors": [
+        "BOOKING_MANAGERS",
+        "SELECTED_PRACTITIONER",
+        "PAYER"
+      ]
+    },
+    "booking.details_expired": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/booking-detail-changes.test.ts; tests/booking-details-client.test.ts; output/implementation/booking-details-verification.json",
+      "trigger_and_guard": "Immutable private before/after snapshots, current original-party consent, job/schedule version and arrival-bounded deadline, eligibility on acceptance, both sides of active replacement chains protected, exact command replay, atomic outbox. Current recipient access is rechecked for API, Supabase inbox reads, email and push; pending dispatch requires a live proposal. Notifications contain no proposed contact or instruction text.",
+      "recipient_selectors": [
+        "BOOKING_MANAGERS",
+        "SELECTED_PRACTITIONER",
+        "PAYER"
+      ]
+    },
+    "auth.session_revoked": {
+      "status": "implemented_local",
+      "implementation_evidence": "tests/account-sessions.test.ts; output/implementation/account-sessions-verification.json; owner-only atomic session revocation receipt, local inbox and exact Mailpit capture; no live-provider acceptance"
+    },
+    "auth.suspicious_session": {
+      "status": "partial_local",
+      "trigger_and_guard": "Auth-owned valid password check after repeated failed checks within configured window; per-account cooldown, account/verification guard, atomic owner-only receipt; not every failed login and not a compromise verdict",
+      "implementation_evidence": "tests/password-risk.test.ts; output/implementation/password-risk-verification.json; actual local Auth hook and Mailpit capture; wider risk detection and security-incident escalation remain open"
+    },
+    "ops.security_incident": {
+      "status": "partial_local",
+      "trigger_and_guard": "Owner reports an existing exact Auth password-risk notice; deduplicated report opens private admin incident. Acknowledgement starts review; explicit MFA-admin resolution closes review condition, not proof of account security. Broader detection remains pending.",
+      "implementation_evidence": "apps/api/src/security-activity.ts; tests/security-activity.test.ts"
+    },
+    "account.suspended": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed immutable account status receipt; current account status revision, active account lifecycle and exact subject audience; obsolete status notices suppressed.",
+      "implementation_evidence": "apps/api/src/account-status.ts; tests/admin-bulk-status.test.ts"
+    },
+    "account.restored": {
+      "status": "implemented_local",
+      "trigger_and_guard": "Committed immutable account status receipt; current account status revision, active account lifecycle and exact subject audience; obsolete status notices suppressed.",
+      "implementation_evidence": "apps/api/src/account-status.ts; tests/admin-bulk-status.test.ts"
+    }
+  },
+  "additional_events": [
+    {
+      "event_type": "organisation.payer_requested",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PAYER",
+        "ORG_OWNERS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current pending request, unexpired and unchanged fixture; current proposer and target membership",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.payer_requested.email.v1",
+      "email_subject": "Please review payment responsibility",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "organisation.payer_declined",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PAYER",
+        "ORG_OWNERS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Decline committed; existing payer unchanged",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.payer_declined.email.v1",
+      "email_subject": "Payment responsibility was declined",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "organisation.payer_cancelled",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PAYER",
+        "ORG_OWNERS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Cancellation, supersession or invalidation committed; existing payer unchanged",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.payer_cancelled.email.v1",
+      "email_subject": "A payment responsibility request was closed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "organisation.payer_expired",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PAYER",
+        "ORG_OWNERS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Expiry committed once; existing payer unchanged",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.payer_expired.email.v1",
+      "email_subject": "A payment responsibility request expired",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "organisation.invite_resent",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "INVITEE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Explicit owner invitation to exact email; current owner, generation and expiry checked; verified matching account must accept before membership.",
+      "channels": [
+        "email"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.invite_resent.email.v1",
+      "email_subject": "Your organisation invitation was resent",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "organisation.invite_declined",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "INVITEE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Explicit owner invitation to exact email; current owner, generation and expiry checked; verified matching account must accept before membership.",
+      "channels": [
+        "email"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.invite_declined.email.v1",
+      "email_subject": "An organisation invitation was declined",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "organisation.invite_revoked",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "INVITEE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Explicit owner invitation to exact email; current owner, generation and expiry checked; verified matching account must accept before membership.",
+      "channels": [
+        "email"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.invite_revoked.email.v1",
+      "email_subject": "An organisation invitation was revoked",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "organisation.invite_expired",
+      "schema_version": 1,
+      "group": "Organisations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "INVITEE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Explicit owner invitation to exact email; current owner, generation and expiry checked; verified matching account must accept before membership.",
+      "channels": [
+        "email"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "organisation.invite_expired.email.v1",
+      "email_subject": "An organisation invitation expired",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "account.deletion_review_updated",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed deletion review lifecycle; current request version/state and self/current-admin audience required. Review due targets administrators only; no erased-data claim.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "account.deletion_review_updated.email.v1",
+      "email_subject": "Your deletion request review was updated",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/deletion-requests.test.ts"
+    },
+    {
+      "event_type": "account.deletion_cancelled",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_SUPPORT"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed deletion review lifecycle; current request version/state and self/current-admin audience required. Review due targets administrators only; no erased-data claim.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "account.deletion_cancelled.email.v1",
+      "email_subject": "Your deletion request was cancelled",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/deletion-requests.test.ts"
+    },
+    {
+      "event_type": "account.deletion_review_due",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_SUPPORT"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed deletion review lifecycle; current request version/state and self/current-admin audience required. Review due targets administrators only; no erased-data claim.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "account.deletion_review_due.email.v1",
+      "email_subject": "An account deletion review is overdue",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/deletion-requests.test.ts"
+    },
+    {
+      "event_type": "account.closure_ready",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current closure request version and phase, live administrator or bounded private subject receipt address; closed users have no authenticated access. No complete-erasure claim.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "account.closure_ready.email.v1",
+      "email_subject": "Your account closure review is ready",
+      "email_content_contract": "Recipient-specific closure status and explicit retained-record notice. Ready holder links to /settings; closing/closed holder links to public /support using the bounded private receipt address; administrators link to /admin?tab=privacy. No internal review notes, raw evidence or complete-erasure claim.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/account-closure.test.ts"
+    },
+    {
+      "event_type": "account.closure_started",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current closure request version and phase, live administrator or bounded private subject receipt address; closed users have no authenticated access. No complete-erasure claim.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "account.closure_started.email.v1",
+      "email_subject": "Your account closure is in progress",
+      "email_content_contract": "Recipient-specific closure status and explicit retained-record notice. Ready holder links to /settings; closing/closed holder links to public /support using the bounded private receipt address; administrators link to /admin?tab=privacy. No internal review notes, raw evidence or complete-erasure claim.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/account-closure.test.ts"
+    },
+    {
+      "event_type": "account.closed",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current closure request version and phase, live administrator or bounded private subject receipt address; closed users have no authenticated access. No complete-erasure claim.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "account.closed.email.v1",
+      "email_subject": "Your account has been closed",
+      "email_content_contract": "Recipient-specific closure status and explicit retained-record notice. Ready holder links to /settings; closing/closed holder links to public /support using the bounded private receipt address; administrators link to /admin?tab=privacy. No internal review notes, raw evidence or complete-erasure claim.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/account-closure.test.ts"
+    },
+    {
+      "event_type": "account.closure_failed",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current closure request version and phase, live administrator or bounded private subject receipt address; closed users have no authenticated access. No complete-erasure claim.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "account.closure_failed.email.v1",
+      "email_subject": "Your account cleanup needs attention",
+      "email_content_contract": "Recipient-specific closure status and explicit retained-record notice. Ready holder links to /settings; closing/closed holder links to public /support using the bounded private receipt address; administrators link to /admin?tab=privacy. No internal review notes, raw evidence or complete-erasure claim.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/account-closure.test.ts"
+    },
+    {
+      "event_type": "replacement.withdrawn",
+      "schema_version": 1,
+      "group": "Jobs and matching",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "REPLACEMENT_REQUESTER",
+        "ORIGINAL_BOOKING_MANAGERS"
+      ],
+      "privacy": "BOOKING",
+      "category": "URGENT",
+      "trigger_and_guard": "Linked job closed without a live booking; original review remains separate",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "replacement.withdrawn.email.v1",
+      "email_subject": "A replacement-cover search has closed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/replacement-cover.test.ts; docs/replacement-cover.md; local in-app/email only; production push/provider delivery pending"
+    },
+    {
+      "event_type": "refund.request_held",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Bounded provider failures, changed authority/context or expired safe idempotency window holds the same request; current finance administrator and held revision required.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "refund.request_held.email.v1",
+      "email_subject": "A refund request needs review",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/refund-requests.test.ts"
+    },
+    {
+      "event_type": "refund.retry_requested",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "MFA administrator explicitly reauthorizes the same held instruction within the safe create window, or read-only recovery of its known provider refund; current revision required.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "refund.retry_requested.email.v1",
+      "email_subject": "A refund request retry was queued",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/refund-requests.test.ts"
+    },
+    {
+      "event_type": "payment.cancellation_queued",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Reservation expiry or current MFA administrator retry queues the same original intent; current revision and active administrator required.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "payment.cancellation_queued.email.v1",
+      "email_subject": "Expired checkout cancellation queued",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/payment-cancellations.test.ts"
+    },
+    {
+      "event_type": "payment.cancellation_held",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Missing mapping, changed context, capture observation or bounded provider failures holds cancellation; current administrator and held revision required.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "payment.cancellation_held.email.v1",
+      "email_subject": "An expired checkout needs review",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/payment-cancellations.test.ts"
+    },
+    {
+      "event_type": "payment.cancellation_confirmed",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PAYER",
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Authenticated provider response verified original intent canceled; current payer/admin audience and completed cancellation revision required. No refund or restored booking implied.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "payment.cancellation_confirmed.email.v1",
+      "email_subject": "Your expired checkout was canceled",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/payment-cancellations.test.ts"
+    },
+    {
+      "event_type": "ops.media_cleanup_failed",
+      "schema_version": 1,
+      "group": "Operations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN",
+      "category": "URGENT",
+      "trigger_and_guard": "Current failed cleanup cycle, automatic attempts exhausted",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "ops.media_cleanup_failed.email.v1",
+      "email_subject": "Private file cleanup needs intervention",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "Local private case-file cleanup lifecycle; no storage paths or evidence content"
+    },
+    {
+      "event_type": "ops.media_cleanup_retried",
+      "schema_version": 1,
+      "group": "Operations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN",
+      "category": "URGENT",
+      "trigger_and_guard": "Committed MFA administrator retry; same cycle and current administrator access",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "ops.media_cleanup_retried.email.v1",
+      "email_subject": "Private file cleanup retry requested",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "Local private case-file cleanup lifecycle; no storage paths or evidence content"
+    },
+    {
+      "event_type": "ops.media_cleanup_recovered",
+      "schema_version": 1,
+      "group": "Operations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN",
+      "category": "URGENT",
+      "trigger_and_guard": "Previously failing cleanup completed; current cycle has no open incident",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "ops.media_cleanup_recovered.email.v1",
+      "email_subject": "Private file cleanup recovered",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "Local private case-file cleanup lifecycle; no storage paths or evidence content"
+    },
+    {
+      "event_type": "ops.incident_acknowledged",
+      "schema_version": 1,
+      "group": "Operations",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current MFA administrator acknowledges the current open incident revision; one notification per transition",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "ops.incident_acknowledged.email.v1",
+      "email_subject": "An operational incident has been acknowledged",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "conversation.reopened",
+      "schema_version": 1,
+      "group": "Messaging",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "THREAD_MEMBERS"
+      ],
+      "privacy": "CASE",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current participant explicitly reopens a closed conversation with expected version; preserve access, moderation and immutable transition history.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "conversation.reopened.email.v1",
+      "email_subject": "A conversation has reopened",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/conversation-lifecycle.test.ts; docs/conversation-lifecycle.md; output/implementation/conversation-lifecycle-verification.json; local captured SMTP and Expo-web only, native/live delivery pending"
+    },
+    {
+      "event_type": "support.contact_received",
+      "schema_version": 1,
+      "group": "Reviews and support",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_SUPPORT"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed private public-contact intake; active current administrator and original audience, immutable receipt/event binding; no submitted content in notifications.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "support.contact_received.email.v1",
+      "email_subject": "A new contact enquiry is ready for review",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/public-contact.test.ts; tests/admin-queues.test.ts; docs/public-contact.md; output/implementation/public-contact-verification.json; local captured SMTP and web/Expo-web only, native/live delivery pending"
+    },
+    {
+      "event_type": "support.guest_message_received",
+      "schema_version": 1,
+      "group": "Reviews and support",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_SUPPORT"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Atomic immutable guest message receipt, exact event binding, original administrator audience and current active administrator authority. Verified guest reply/status email uses a separate proof-bound, versioned opt-out delivery queue. Private message content is never included in notifications.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "support.guest_message_received.email.v1",
+      "email_subject": "A guest enquiry has a new reply",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/guest-support-messages.ts; local implementation under verification; live and native delivery pending"
+    },
+    {
+      "event_type": "support.guest_reply_sent",
+      "schema_version": 1,
+      "group": "Reviews and support",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_SUPPORT"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Atomic immutable guest message receipt, exact event binding, original administrator audience and current active administrator authority. Verified guest reply/status email uses a separate proof-bound, versioned opt-out delivery queue. Private message content is never included in notifications.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "support.guest_reply_sent.email.v1",
+      "email_subject": "Support replied to a guest enquiry",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/guest-support-messages.ts; local implementation under verification; live and native delivery pending"
+    },
+    {
+      "event_type": "payout.in_transit",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PRACTITIONER"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Verified current connected-account payout status or expected-arrival change; generation-fenced provider read and current revision/recipient guard. No bank details or booking allocation.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "payout.in_transit.email.v1",
+      "email_subject": "Your payout is on its way",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/payments/bank-payouts.ts; local verification in progress"
+    },
+    {
+      "event_type": "payout.canceled",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PRACTITIONER"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Verified current connected-account payout status or expected-arrival change; generation-fenced provider read and current revision/recipient guard. No bank details or booking allocation.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "payout.canceled.email.v1",
+      "email_subject": "Your bank payout was canceled",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/payments/bank-payouts.ts; local verification in progress"
+    },
+    {
+      "event_type": "payout.updated",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "PRACTITIONER"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Verified current connected-account payout status or expected-arrival change; generation-fenced provider read and current revision/recipient guard. No bank details or booking allocation.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "payout.updated.email.v1",
+      "email_subject": "Your payout arrival information changed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/payments/bank-payouts.ts; local verification in progress"
+    },
+    {
+      "event_type": "staff.access_changed",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SECURITY",
+      "trigger_and_guard": "Current full administrator with live MFA changes explicit staff permissions; receipt revision and current recipient authority must match.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "staff.access_changed.email.v1",
+      "email_subject": "Staff workspace access changed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details"
+    },
+    {
+      "event_type": "finance.advert_creation_reconciled",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current MFA finance verifies the original creation request, immutable order and account; one committed creation receipt; current finance access at fanout/delivery/read",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "finance.advert_creation_reconciled.email.v1",
+      "email_subject": "Original advert payment mapping recovered",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "tests/advert-creation-recovery.test.ts; synthetic provider reads and local email capture; actual provider acceptance pending"
+    },
+    {
+      "event_type": "finance.advert_review_resolved",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current MFA finance revalidates an existing immutable provider event against the current pinned-account PaymentIntent; optimistic order version and locked event snapshot match; one committed resolution receipt and current finance access at fanout/delivery/read.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "finance.advert_review_resolved.email.v1",
+      "email_subject": "Advert payment review processed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/payments/advert-review.ts; tests/advert-review.test.ts",
+      "authorization_rule": "Immutable review resolution receipt matches the order; active recipient retains current finance permission. Receipt records a past decision; UI must fetch current order state."
+    },
+    {
+      "event_type": "finance.advert_refund_review_resolved",
+      "schema_version": 1,
+      "group": "Payments and payouts",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_FINANCE"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Current MFA finance verifies an immutable refund event and current refund through the pinned provider account. Exact execution revision and locked event snapshot match. Audited receipt, selected event, validated observation and existing exactly-once ledger reconcile atomically. Current finance permission required at fanout/delivery/read.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "finance.advert_refund_review_resolved.email.v1",
+      "email_subject": "Advert refund review processed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/payments/advert-refund-review.ts; tests/advert-refund-review.test.ts; output/implementation/advert-refund-review-ui-evidence.json; offline provider reads and exact local email capture; physical native and actual provider acceptance pending",
+      "authorization_rule": "Immutable refund-review receipt matches the order; active recipient retains current finance permission. Historical resolution does not suppress newer review holds."
+    },
+    {
+      "event_type": "auth.activity_recognised",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SECURITY",
+      "trigger_and_guard": "Committed immutable owner activity response or current MFA admin review transition; exact Auth risk notice ownership and optimistic version; current active owner only.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "auth.activity_recognised.email.v1",
+      "email_subject": "Account activity marked as recognised",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/security-activity.ts; tests/security-activity.test.ts",
+      "authorization_rule": "Exact immutable transition and stored outbox envelope; active owner only at fanout, delivery and inbox read; no admin notes or raw risk identifiers in email or push."
+    },
+    {
+      "event_type": "auth.activity_reported",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SECURITY",
+      "trigger_and_guard": "Committed immutable owner activity response or current MFA admin review transition; exact Auth risk notice ownership and optimistic version; current active owner only.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "auth.activity_reported.email.v1",
+      "email_subject": "Your account activity report was received",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/security-activity.ts; tests/security-activity.test.ts",
+      "authorization_rule": "Exact immutable transition and stored outbox envelope; active owner only at fanout, delivery and inbox read; no admin notes or raw risk identifiers in email or push."
+    },
+    {
+      "event_type": "auth.security_review_started",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SECURITY",
+      "trigger_and_guard": "Committed immutable owner activity response or current MFA admin review transition; exact Auth risk notice ownership and optimistic version; current active owner only.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "auth.security_review_started.email.v1",
+      "email_subject": "Your account activity report is being reviewed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/security-activity.ts; tests/security-activity.test.ts",
+      "authorization_rule": "Exact immutable transition and stored outbox envelope; active owner only at fanout, delivery and inbox read; no admin notes or raw risk identifiers in email or push."
+    },
+    {
+      "event_type": "auth.security_review_resolved",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SECURITY",
+      "trigger_and_guard": "Committed immutable owner activity response or current MFA admin review transition; exact Auth risk notice ownership and optimistic version; current active owner only.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "auth.security_review_resolved.email.v1",
+      "email_subject": "Your account activity review has a response",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/security-activity.ts; tests/security-activity.test.ts",
+      "authorization_rule": "Exact immutable transition and stored outbox envelope; active owner only at fanout, delivery and inbox read; no admin notes or raw risk identifiers in email or push."
+    },
+    {
+      "event_type": "badge.awarded",
+      "schema_version": 1,
+      "group": "Recognition badges",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed manual or automatic badge transition; exact recipient and current award state; stale transitions suppressed.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "badge.awarded.email.v1",
+      "email_subject": "You received a recognition badge",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/badge-rules.ts; tests/badge-rules.test.ts",
+      "authorization_rule": "Current active owner of award only; no private staff reasons in email, push or inbox."
+    },
+    {
+      "event_type": "badge.revoked",
+      "schema_version": 1,
+      "group": "Recognition badges",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed manual or automatic badge transition; exact recipient and current award state; stale transitions suppressed.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "badge.revoked.email.v1",
+      "email_subject": "Your recognition badge has changed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/badge-rules.ts; tests/badge-rules.test.ts",
+      "authorization_rule": "Current active owner of award only; no private staff reasons in email, push or inbox."
+    },
+    {
+      "event_type": "moderation.flag_assigned",
+      "schema_version": 1,
+      "group": "Moderation review",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_ASSIGNEE_OR_CREATOR"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed immutable moderation notice; current flag version, assigned/creator recipient and active administrator rechecked at fanout, inbox and send.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "moderation.flag_assigned.email.v1",
+      "email_subject": "A moderation flag needs your review",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/flag-notifications.ts; tests/flag-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "moderation.flag_unassigned",
+      "schema_version": 1,
+      "group": "Moderation review",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_ASSIGNEE_OR_CREATOR"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed immutable moderation notice; current flag version, assigned/creator recipient and active administrator rechecked at fanout, inbox and send.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "moderation.flag_unassigned.email.v1",
+      "email_subject": "Your moderation assignment changed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/flag-notifications.ts; tests/flag-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "moderation.flag_review_updated",
+      "schema_version": 1,
+      "group": "Moderation review",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_ASSIGNEE_OR_CREATOR"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed immutable moderation notice; current flag version, assigned/creator recipient and active administrator rechecked at fanout, inbox and send.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "moderation.flag_review_updated.email.v1",
+      "email_subject": "Your moderation review plan changed",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/flag-notifications.ts; tests/flag-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "moderation.flag_resolved",
+      "schema_version": 1,
+      "group": "Moderation review",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_ASSIGNEE_OR_CREATOR"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed immutable moderation notice; current flag version, assigned/creator recipient and active administrator rechecked at fanout, inbox and send.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "moderation.flag_resolved.email.v1",
+      "email_subject": "A moderation flag has been resolved",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/flag-notifications.ts; tests/flag-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "moderation.flag_overdue",
+      "schema_version": 1,
+      "group": "Moderation review",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_ASSIGNEE_OR_CREATOR"
+      ],
+      "privacy": "ADMIN",
+      "category": "SERVICE",
+      "trigger_and_guard": "Committed immutable moderation notice; current flag version, assigned/creator recipient and active administrator rechecked at fanout, inbox and send.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "moderation.flag_overdue.email.v1",
+      "email_subject": "A moderation review is overdue",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/flag-notifications.ts; tests/flag-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "staff.invitation_created",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Immutable invitation history, current revision, bound verified email and current administrator authority; pending invitations must be unexpired.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "staff.invitation_created.email.v1",
+      "email_subject": "Staff invitation created",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/staff-invitation-notifications.ts"
+    },
+    {
+      "event_type": "staff.invitation_resent",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Immutable invitation history, current revision, bound verified email and current administrator authority; pending invitations must be unexpired.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "staff.invitation_resent.email.v1",
+      "email_subject": "Staff invitation resent",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/staff-invitation-notifications.ts"
+    },
+    {
+      "event_type": "staff.invitation_accepted",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Immutable invitation history, current revision, bound verified email and current administrator authority; pending invitations must be unexpired.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "staff.invitation_accepted.email.v1",
+      "email_subject": "Staff invitation accepted",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/staff-invitation-notifications.ts"
+    },
+    {
+      "event_type": "staff.invitation_declined",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Immutable invitation history, current revision, bound verified email and current administrator authority; pending invitations must be unexpired.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "staff.invitation_declined.email.v1",
+      "email_subject": "Staff invitation declined",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/staff-invitation-notifications.ts"
+    },
+    {
+      "event_type": "staff.invitation_revoked",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Immutable invitation history, current revision, bound verified email and current administrator authority; pending invitations must be unexpired.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "staff.invitation_revoked.email.v1",
+      "email_subject": "Staff invitation revoked",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/staff-invitation-notifications.ts"
+    },
+    {
+      "event_type": "staff.invitation_expired",
+      "schema_version": 1,
+      "group": "Accounts and security",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "SELF",
+        "ADMIN_OPS"
+      ],
+      "privacy": "SELF",
+      "category": "SERVICE",
+      "trigger_and_guard": "Immutable invitation history, current revision, bound verified email and current administrator authority; pending invitations must be unexpired.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "staff.invitation_expired.email.v1",
+      "email_subject": "Staff invitation expired",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/staff-invitation-notifications.ts"
+    },
+    {
+      "event_type": "editorial.content_draft",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.content_draft.email.v1",
+      "email_subject": "Website and app content draft saved",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.content_publish",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.content_publish.email.v1",
+      "email_subject": "Website and app content publication recorded",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.content_restore",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.content_restore.email.v1",
+      "email_subject": "Website and app content restored to draft",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.policy_draft",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.policy_draft.email.v1",
+      "email_subject": "Policy page draft saved",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.policy_publish",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.policy_publish.email.v1",
+      "email_subject": "Policy page publication recorded",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.policy_restore",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.policy_restore.email.v1",
+      "email_subject": "Policy page restored to draft",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.article_draft",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.article_draft.email.v1",
+      "email_subject": "Article draft saved",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.article_publish",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.article_publish.email.v1",
+      "email_subject": "Article publication recorded",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.article_restore",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.article_restore.email.v1",
+      "email_subject": "Article restored to draft",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    },
+    {
+      "event_type": "editorial.article_unpublish",
+      "schema_version": 1,
+      "group": "Content administration",
+      "status": "implemented_local",
+      "recipient_selectors": [
+        "ADMIN_OPS"
+      ],
+      "privacy": "ADMIN_ONLY",
+      "category": "SERVICE",
+      "trigger_and_guard": "One immutable receipt per committed surface/subject/revision; original active administrator audience (including actor acknowledgment), exact envelope/source match and current administrator eligibility checked at fanout, send and inbox/RLS. Historical change wording never asserts current publication state.",
+      "channels": [
+        "in_app",
+        "email",
+        "push"
+      ],
+      "email_required_by_default": true,
+      "email_template_id": "editorial.article_unpublish.email.v1",
+      "email_subject": "Article unpublished",
+      "email_content_contract": "Safe contextual summary and authenticated action link; recipient-specific projection. No raw message/evidence, secrets, personal identifiers of other users or private payout details.",
+      "notification_route": "/notifications/{notification_id}",
+      "timing": "on_committed_event",
+      "preference_rule": "essential_service_or_security",
+      "push_rule": "requires_authorised_device_and_OS_permission; generic_payload_only; current_preferences; no_delivery_guarantee",
+      "idempotency_key": "event_id + recipient_id + purpose; channel delivery adds channel + endpoint_id",
+      "retry_policy": "bounded_transient_backoff_v1",
+      "dispatch_guard": "Revalidate current audience, access, destination, suppression, consent/preferences, state/version and expiry; record skip reason.",
+      "required_test_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05"
+      ],
+      "source": "User 2026-12-02 expansion + brief + proposed implementation details",
+      "implementation_evidence": "apps/api/src/editorial-notifications.ts; tests/editorial-notifications.test.ts",
+      "authorization_rule": "Exact stored notice envelope and current admin authority; generic content only, no subject identity, report text or private decision in inbox/email/push."
+    }
+  ]
+}

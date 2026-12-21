@@ -1,0 +1,71 @@
+export const workerStages = [
+  "moderation-flag-deadlines",
+  "support-response-deadlines",
+  "provider-dispute-deadlines",
+  "case-evidence-deadlines",
+  "booking-and-opportunity-transaction",
+  "payment-reservation-expiry",
+  "reschedule-expiry",
+  "booking-notices",
+  "credential-notices",
+  "opportunity-expiry",
+  "unfilled-fixtures",
+  "advert-reminders",
+  "booking-eligibility",
+  "payer-request-expiry",
+  "invitation-maintenance",
+  "ownership-maintenance",
+  "account-export-expiry",
+  "account-deletion-reviews",
+] as const;
+export type WorkerStage = (typeof workerStages)[number];
+export const workerFailureCategories = [
+  "database_deadlock",
+  "database_serialization",
+  "database_lock_unavailable",
+  "database_cancelled",
+  "database_connection",
+  "database_unavailable",
+  "database_constraint",
+  "database_permission",
+  "database_schema",
+  "transport_unavailable",
+  "transport_timeout",
+  "provider_unavailable",
+  "provider_rejected",
+  "operation_cancelled",
+  "unknown",
+] as const;
+export type WorkerFailureCategory = (typeof workerFailureCategories)[number];
+export const localWorkerIntervals = {
+  "badge-rules": 5000,
+  "auth-email": 1000,
+  "rate-maintenance": 60000,
+  "closure-maintenance": 2500,
+  "email-identity-maintenance": 2500,
+  "account-closures": 2500,
+  scheduling: 2500,
+  "payment-cancellations": 5000,
+  "refund-dispatch": 5000,
+  "transfer-dispatch": 5000,
+  "bank-payout-sync": 5000,
+  "bank-payout-discovery": 5000,
+  "provider-recovery": 5000,
+  "provider-events": 2500,
+  "document-scans": 2500,
+  "case-file-scans": 2500,
+  "case-file-cleanup": 2500,
+  notifications: 2500,
+  "notifications-discovery": 2500,
+  "operational-monitor": 30000,
+} as const;
+export type LocalWorkerTask = keyof typeof localWorkerIntervals;
+export const localWorkerTasks = Object.keys(localWorkerIntervals) as [
+  LocalWorkerTask,
+  ...LocalWorkerTask[],
+];
+export const workerProblems = [
+  "repeated_failure",
+  "missing_success",
+  "healthy",
+] as const;

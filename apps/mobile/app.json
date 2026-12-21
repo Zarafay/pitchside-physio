@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Pitchside Physio",
+    "slug": "pitchside-physio",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/pitchside-icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ie.pitchsidephysio.app"
+    },
+    "android": {
+      "package": "ie.pitchsidephysio.app",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/pitchside-favicon.png"
+    },
+    "scheme": "pitchside",
+    "plugins": [
+      "expo-secure-store",
+      "expo-router",
+      "expo-status-bar",
+      "expo-sharing",
+      "expo-system-ui",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "enableGooglePay": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#166546",
+          "defaultChannel": "pitchside-updates",
+          "enableBackgroundRemoteNotifications": false
+        }
+      ]
+    ]
+  }
+}

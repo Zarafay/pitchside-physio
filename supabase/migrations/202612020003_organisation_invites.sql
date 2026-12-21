@@ -1,0 +1,3 @@
+create table public.organisation_invites(id uuid primary key default gen_random_uuid(),organisation_id uuid not null references public.organisations,invitee_id uuid not null references public.profiles,inviter_id uuid not null references public.profiles,role text not null check(role in ('manager','finance')),status text not null default 'pending' check(status in ('pending','accepted','declined','revoked')),created_at timestamptz not null default now(),unique(organisation_id,invitee_id));
+alter table public.organisation_invites enable row level security;
+revoke all on public.organisation_invites from anon,authenticated;

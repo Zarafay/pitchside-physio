@@ -1,0 +1,11 @@
+create index admin_pending_messages on public.messages(created_at,id) where status='pending';
+create index admin_cases_status_time on public.cases(status,created_at,id);
+create index admin_cases_time on public.cases(created_at,id);
+create index admin_deliveries_status_time on private.deliveries(status,created_at,id);
+create index admin_deliveries_time on private.deliveries(created_at,id);
+create index admin_outbox_failures on private.outbox(created_at,id) where processed_at is null and error is not null;
+create index admin_audit_time on private.audit(created_at,id);
+create index admin_pending_reviews on public.reviews(created_at,id) where status='pending';
+create index admin_payment_attempts_time on private.payment_attempts(created_at,id);
+create index admin_provider_events_time on private.provider_events(received_at,id collate "C");
+create index admin_booking_review_time on public.bookings(ends_at,id) where payment_status='paid' and status in('completed','disputed','awaiting_completion');

@@ -1,0 +1,34 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Review-only Pitchside SES quota observer policy. Not deployed; requires an existing dedicated observer role and separately reviewed trust/compute/database access.",
+  "Parameters": {
+    "ObserverRole": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9+=,.@_-]{1,64}",
+      "Description": "Existing dedicated role without a path. Must match the database observer binding; do not reuse an email-sending role."
+    }
+  },
+  "Resources": {
+    "ObserverReadPolicy": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "pitchside-email-capacity-observer",
+        "Roles": [{ "Ref": "ObserverRole" }],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "ObserveRegionalQuota",
+              "Effect": "Allow",
+              "Action": "ses:GetAccount",
+              "Resource": "*",
+              "Condition": { "StringEquals": { "aws:RequestedRegion": { "Ref": "AWS::Region" } } }
+            },
+            { "Sid": "VerifyCaller", "Effect": "Allow", "Action": "sts:GetCallerIdentity", "Resource": "*" },
+            { "Sid": "ObserverNeverSends", "Effect": "Deny", "Action": "ses:Send*", "Resource": "*" }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1134 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Prepared local artifact only: SNS CloudWatch logs to redacted SQS feedback. Requires pre-existing SNS logging/groups and an existing consumer role. No deployment performed.",
+  "Parameters": {
+    "Environment": {
+      "Type": "String",
+      "AllowedPattern": "[a-z][a-z0-9-]{1,11}",
+      "Default": "staging"
+    },
+    "ConsumerRoleName": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_+=,.@-]{1,64}"
+    },
+    "AndroidApplicationArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:sns:[a-z0-9-]+:[0-9]{12}:app/GCM/[A-Za-z0-9_-]+"
+    },
+    "IOSApplicationArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:sns:[a-z0-9-]+:[0-9]{12}:app/APNS(_SANDBOX)?/[A-Za-z0-9_-]+"
+    },
+    "IOSSandbox": {
+      "Type": "String",
+      "AllowedValues": [
+        "true",
+        "false"
+      ],
+      "Default": "true"
+    },
+    "ArtifactBucket": {
+      "Type": "String",
+      "Description": "Existing private artifact bucket; no upload is performed by local build."
+    },
+    "ArtifactKey": {
+      "Type": "String"
+    },
+    "ArtifactVersion": {
+      "Type": "String",
+      "Description": "Pin a reviewed versioned ZIP."
+    },
+    "OperationsTopicArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws:sns:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]+"
+    },
+    "AndroidSuccessLogGroup": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_./#-]{1,512}",
+      "Description": "Exact pre-existing SNS delivery log group. No raw-log access is granted to the consumer."
+    },
+    "AndroidFailureLogGroup": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_./#-]{1,512}",
+      "Description": "Exact pre-existing SNS delivery log group. No raw-log access is granted to the consumer."
+    },
+    "IOSSuccessLogGroup": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_./#-]{1,512}",
+      "Description": "Exact pre-existing SNS delivery log group. No raw-log access is granted to the consumer."
+    },
+    "IOSFailureLogGroup": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_./#-]{1,512}",
+      "Description": "Exact pre-existing SNS delivery log group. No raw-log access is granted to the consumer."
+    },
+    "RecoveryRoleName": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_+=,.@-]{1,64}",
+      "Description": "Existing isolated operator role for sensitive failed CloudWatch invocation recovery. Must differ from consumer and forwarder roles."
+    },
+    "ForwarderRoleName": {
+      "Type": "String",
+      "AllowedPattern": "[A-Za-z0-9_+=,.@-]{1,64}",
+      "Description": "New dedicated forwarding role created by this stack; must differ from existing consumer/recovery roles."
+    }
+  },
+  "Resources": {
+    "DeadLetterQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "QueueName": {
+          "Fn::Sub": "${Environment}-pitchside-push-feedback-dlq"
+        },
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600,
+        "RedriveAllowPolicy": {
+          "redrivePermission": "byQueue",
+          "sourceQueueArns": [
+            {
+              "Fn::Sub": "arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:${Environment}-pitchside-push-feedback"
+            }
+          ]
+        }
+      }
+    },
+    "FeedbackQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "QueueName": {
+          "Fn::Sub": "${Environment}-pitchside-push-feedback"
+        },
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 345600,
+        "VisibilityTimeout": 60,
+        "ReceiveMessageWaitTimeSeconds": 20,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "DeadLetterQueue",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 6
+        }
+      }
+    },
+    "ForwarderRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Ref": "ForwarderRoleName"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        }
+      }
+    },
+    "ForwarderLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${Environment}-pitchside-push-feedback"
+        },
+        "RetentionInDays": 14
+      }
+    },
+    "QueuePolicy": {
+      "Type": "AWS::SQS::QueuePolicy",
+      "Properties": {
+        "Queues": [
+          {
+            "Ref": "FeedbackQueue"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "ForwarderRole",
+                    "Arn"
+                  ]
+                }
+              },
+              "Action": "sqs:SendMessage",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "sqs:SendMessage",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": {
+                    "Fn::GetAtt": [
+                      "ForwarderRole",
+                      "Arn"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "sqs:*",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              },
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "sqs:ReceiveMessage",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/${ConsumerRoleName}"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "sqs:DeleteMessage",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/${ConsumerRoleName}"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "sqs:ChangeMessageVisibility",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/${ConsumerRoleName}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ForwarderPermissions": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "PushFeedbackForwarder",
+        "Roles": [
+          {
+            "Ref": "ForwarderRole"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "sqs:GetQueueAttributes",
+                "sqs:SendMessage"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ForwarderLogGroup",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "s3:PutObject",
+                "s3:ListBucket"
+              ],
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "FailureArchive",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${FailureArchive.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "s3:ResourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ConsumerPermissions": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "PushFeedbackConsumer",
+        "Roles": [
+          {
+            "Ref": "ConsumerRoleName"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "sqs:GetQueueAttributes",
+                "sqs:ReceiveMessage",
+                "sqs:DeleteMessage",
+                "sqs:ChangeMessageVisibility"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FeedbackQueue",
+                  "Arn"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Forwarder": {
+      "Type": "AWS::Lambda::Function",
+      "DependsOn": [
+        "ForwarderPermissions",
+        "QueuePolicy",
+        "ForwarderLogGroup"
+      ],
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${Environment}-pitchside-push-feedback"
+        },
+        "Runtime": "nodejs24.x",
+        "Handler": "index.handler",
+        "Architectures": [
+          "arm64"
+        ],
+        "MemorySize": 512,
+        "Timeout": 300,
+        "ReservedConcurrentExecutions": 2,
+        "Role": {
+          "Fn::GetAtt": [
+            "ForwarderRole",
+            "Arn"
+          ]
+        },
+        "Code": {
+          "S3Bucket": {
+            "Ref": "ArtifactBucket"
+          },
+          "S3Key": {
+            "Ref": "ArtifactKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "ArtifactVersion"
+          }
+        },
+        "Environment": {
+          "Variables": {
+            "APP_ENV": "cloud-forwarder",
+            "PUSH_FEEDBACK_CONFIGURATION": {
+              "Fn::Sub": "{\"push\":{\"region\":\"${AWS::Region}\",\"accountId\":\"${AWS::AccountId}\",\"androidApplication\":\"${AndroidApplicationArn}\",\"iosApplication\":\"${IOSApplicationArn}\",\"iosSandbox\":${IOSSandbox}},\"queueName\":\"${Environment}-pitchside-push-feedback\",\"forwarderRoleName\":\"${ForwarderRole}\",\"consumerRoleName\":\"${ConsumerRoleName}\",\"logs\":[{\"name\":\"${AndroidSuccessLogGroup}\",\"application\":\"${AndroidApplicationArn}\"},{\"name\":\"${AndroidFailureLogGroup}\",\"application\":\"${AndroidApplicationArn}\"},{\"name\":\"${IOSSuccessLogGroup}\",\"application\":\"${IOSApplicationArn}\"},{\"name\":\"${IOSFailureLogGroup}\",\"application\":\"${IOSApplicationArn}\"}]}"
+            }
+          }
+        }
+      }
+    },
+    "AndroidSuccessLogGroupPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Forwarder"
+        },
+        "Principal": {
+          "Fn::Sub": "logs.${AWS::Region}.amazonaws.com"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::Sub": "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:${AndroidSuccessLogGroup}:*"
+        }
+      }
+    },
+    "AndroidSuccessLogGroupSubscription": {
+      "Type": "AWS::Logs::SubscriptionFilter",
+      "DependsOn": [
+        "AndroidSuccessLogGroupPermission",
+        "ForwarderAsyncRecovery"
+      ],
+      "Properties": {
+        "DestinationArn": {
+          "Fn::GetAtt": [
+            "Forwarder",
+            "Arn"
+          ]
+        },
+        "FilterPattern": "",
+        "LogGroupName": {
+          "Ref": "AndroidSuccessLogGroup"
+        },
+        "FilterName": {
+          "Fn::Sub": "${Environment}-pitchside-AndroidSuccessLogGroup"
+        }
+      }
+    },
+    "AndroidSuccessLogGroupForwardingAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Logs",
+        "MetricName": "DeliveryErrors",
+        "Dimensions": [
+          {
+            "Name": "LogGroupName",
+            "Value": {
+              "Ref": "AndroidSuccessLogGroup"
+            }
+          },
+          {
+            "Name": "DestinationType",
+            "Value": "Lambda"
+          },
+          {
+            "Name": "FilterName",
+            "Value": {
+              "Fn::Sub": "${Environment}-pitchside-AndroidSuccessLogGroup"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "AndroidFailureLogGroupPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Forwarder"
+        },
+        "Principal": {
+          "Fn::Sub": "logs.${AWS::Region}.amazonaws.com"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::Sub": "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:${AndroidFailureLogGroup}:*"
+        }
+      }
+    },
+    "AndroidFailureLogGroupSubscription": {
+      "Type": "AWS::Logs::SubscriptionFilter",
+      "DependsOn": [
+        "AndroidFailureLogGroupPermission",
+        "ForwarderAsyncRecovery"
+      ],
+      "Properties": {
+        "DestinationArn": {
+          "Fn::GetAtt": [
+            "Forwarder",
+            "Arn"
+          ]
+        },
+        "FilterPattern": "",
+        "LogGroupName": {
+          "Ref": "AndroidFailureLogGroup"
+        },
+        "FilterName": {
+          "Fn::Sub": "${Environment}-pitchside-AndroidFailureLogGroup"
+        }
+      }
+    },
+    "AndroidFailureLogGroupForwardingAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Logs",
+        "MetricName": "DeliveryErrors",
+        "Dimensions": [
+          {
+            "Name": "LogGroupName",
+            "Value": {
+              "Ref": "AndroidFailureLogGroup"
+            }
+          },
+          {
+            "Name": "DestinationType",
+            "Value": "Lambda"
+          },
+          {
+            "Name": "FilterName",
+            "Value": {
+              "Fn::Sub": "${Environment}-pitchside-AndroidFailureLogGroup"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "IOSSuccessLogGroupPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Forwarder"
+        },
+        "Principal": {
+          "Fn::Sub": "logs.${AWS::Region}.amazonaws.com"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::Sub": "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:${IOSSuccessLogGroup}:*"
+        }
+      }
+    },
+    "IOSSuccessLogGroupSubscription": {
+      "Type": "AWS::Logs::SubscriptionFilter",
+      "DependsOn": [
+        "IOSSuccessLogGroupPermission",
+        "ForwarderAsyncRecovery"
+      ],
+      "Properties": {
+        "DestinationArn": {
+          "Fn::GetAtt": [
+            "Forwarder",
+            "Arn"
+          ]
+        },
+        "FilterPattern": "",
+        "LogGroupName": {
+          "Ref": "IOSSuccessLogGroup"
+        },
+        "FilterName": {
+          "Fn::Sub": "${Environment}-pitchside-IOSSuccessLogGroup"
+        }
+      }
+    },
+    "IOSSuccessLogGroupForwardingAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Logs",
+        "MetricName": "DeliveryErrors",
+        "Dimensions": [
+          {
+            "Name": "LogGroupName",
+            "Value": {
+              "Ref": "IOSSuccessLogGroup"
+            }
+          },
+          {
+            "Name": "DestinationType",
+            "Value": "Lambda"
+          },
+          {
+            "Name": "FilterName",
+            "Value": {
+              "Fn::Sub": "${Environment}-pitchside-IOSSuccessLogGroup"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "IOSFailureLogGroupPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Forwarder"
+        },
+        "Principal": {
+          "Fn::Sub": "logs.${AWS::Region}.amazonaws.com"
+        },
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::Sub": "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:${IOSFailureLogGroup}:*"
+        }
+      }
+    },
+    "IOSFailureLogGroupSubscription": {
+      "Type": "AWS::Logs::SubscriptionFilter",
+      "DependsOn": [
+        "IOSFailureLogGroupPermission",
+        "ForwarderAsyncRecovery"
+      ],
+      "Properties": {
+        "DestinationArn": {
+          "Fn::GetAtt": [
+            "Forwarder",
+            "Arn"
+          ]
+        },
+        "FilterPattern": "",
+        "LogGroupName": {
+          "Ref": "IOSFailureLogGroup"
+        },
+        "FilterName": {
+          "Fn::Sub": "${Environment}-pitchside-IOSFailureLogGroup"
+        }
+      }
+    },
+    "IOSFailureLogGroupForwardingAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Logs",
+        "MetricName": "DeliveryErrors",
+        "Dimensions": [
+          {
+            "Name": "LogGroupName",
+            "Value": {
+              "Ref": "IOSFailureLogGroup"
+            }
+          },
+          {
+            "Name": "DestinationType",
+            "Value": "Lambda"
+          },
+          {
+            "Name": "FilterName",
+            "Value": {
+              "Fn::Sub": "${Environment}-pitchside-IOSFailureLogGroup"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "DeadLetterAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/SQS",
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "DeadLetterQueue",
+                "QueueName"
+              ]
+            }
+          }
+        ],
+        "Statistic": "Maximum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "QueueAgeAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/SQS",
+        "MetricName": "ApproximateAgeOfOldestMessage",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "FeedbackQueue",
+                "QueueName"
+              ]
+            }
+          }
+        ],
+        "Statistic": "Maximum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 300,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "ForwarderErrorsAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Errors",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Forwarder"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "ForwarderThrottlesAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Throttles",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Forwarder"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "FailureArchive": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "ExpireSensitiveFailureEvidence",
+              "Status": "Enabled",
+              "ExpirationInDays": 7,
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    "FailureArchivePolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "FailureArchive"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "FailureArchive",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${FailureArchive.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:GetObject*",
+              "Resource": {
+                "Fn::Sub": "${FailureArchive.Arn}/*"
+              },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/${RecoveryRoleName}"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:PutObject",
+              "Resource": {
+                "Fn::Sub": "${FailureArchive.Arn}/*"
+              },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": {
+                    "Fn::GetAtt": [
+                      "ForwarderRole",
+                      "Arn"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "RecoveryPermissions": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": "PushFeedbackFailureRecovery",
+        "Roles": [
+          {
+            "Ref": "RecoveryRoleName"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "s3:ListBucket",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FailureArchive",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": "s3:GetObject",
+              "Resource": {
+                "Fn::Sub": "${FailureArchive.Arn}/*"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ForwarderAsyncRecovery": {
+      "Type": "AWS::Lambda::EventInvokeConfig",
+      "DependsOn": [
+        "FailureArchivePolicy",
+        "ForwarderPermissions"
+      ],
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Forwarder"
+        },
+        "Qualifier": "$LATEST",
+        "MaximumEventAgeInSeconds": 21600,
+        "MaximumRetryAttempts": 2,
+        "DestinationConfig": {
+          "OnFailure": {
+            "Destination": {
+              "Fn::GetAtt": [
+                "FailureArchive",
+                "Arn"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ForwarderDestinationDeliveryFailuresAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Lambda",
+        "MetricName": "DestinationDeliveryFailures",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Forwarder"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    },
+    "ForwarderAsyncEventsDroppedAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "Namespace": "AWS/Lambda",
+        "MetricName": "AsyncEventsDropped",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Forwarder"
+            }
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "OperationsTopicArn"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "QueueUrl": {
+      "Value": {
+        "Ref": "FeedbackQueue"
+      }
+    },
+    "QueueArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "FeedbackQueue",
+          "Arn"
+        ]
+      }
+    },
+    "ForwarderConfiguration": {
+      "Value": {
+        "Fn::Sub": "{\"push\":{\"region\":\"${AWS::Region}\",\"accountId\":\"${AWS::AccountId}\",\"androidApplication\":\"${AndroidApplicationArn}\",\"iosApplication\":\"${IOSApplicationArn}\",\"iosSandbox\":${IOSSandbox}},\"queueName\":\"${Environment}-pitchside-push-feedback\",\"forwarderRoleName\":\"${ForwarderRole}\",\"consumerRoleName\":\"${ConsumerRoleName}\",\"logs\":[{\"name\":\"${AndroidSuccessLogGroup}\",\"application\":\"${AndroidApplicationArn}\"},{\"name\":\"${AndroidFailureLogGroup}\",\"application\":\"${AndroidApplicationArn}\"},{\"name\":\"${IOSSuccessLogGroup}\",\"application\":\"${IOSApplicationArn}\"},{\"name\":\"${IOSFailureLogGroup}\",\"application\":\"${IOSApplicationArn}\"}]}"
+      }
+    },
+    "ForwarderRoleName": {
+      "Value": {
+        "Ref": "ForwarderRole"
+      }
+    },
+    "SensitiveFailureArchive": {
+      "Value": {
+        "Ref": "FailureArchive"
+      },
+      "Description": "Raw failed invocation archive; separate recovery role only, expires after 7 days. No automatic replay."
+    }
+  },
+  "Rules": {
+    "DistinctRecoveryRole": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "RecoveryRoleName"
+                  },
+                  {
+                    "Ref": "ConsumerRoleName"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Recovery and consumer roles must be different."
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "RecoveryRoleName"
+                  },
+                  {
+                    "Ref": "ForwarderRoleName"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Forwarder, consumer and recovery roles must be distinct."
+        },
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "ConsumerRoleName"
+                  },
+                  {
+                    "Ref": "ForwarderRoleName"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Forwarder, consumer and recovery roles must be distinct."
+        }
+      ]
+    }
+  }
+}

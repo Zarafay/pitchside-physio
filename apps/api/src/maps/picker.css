@@ -1,0 +1,72 @@
+html,
+body,
+main {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  font: 14px system-ui;
+  color: #162d25;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: #f3f6ef;
+}
+#map {
+  flex: 1;
+  min-height: 220px;
+}
+.actions {
+  padding: 10px 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #dce4d8;
+}
+.actions p {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #1c604a;
+  color: white;
+  font: 600 13px system-ui;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.crosshair {
+  pointer-events: none;
+  position: absolute;
+  top: calc((100% - 74px) / 2);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+  font-size: 35px;
+  line-height: 1;
+  color: #132f25;
+  text-shadow:
+    0 0 3px white,
+    0 0 3px white;
+}
+.leaflet-control-zoom a {
+  width: 40px !important;
+  height: 40px !important;
+  line-height: 40px !important;
+}
+.leaflet-control-attribution {
+  font-size: 10px !important;
+}
+button:focus-visible {
+  outline: 3px solid #7daa13;
+  outline-offset: 2px;
+}

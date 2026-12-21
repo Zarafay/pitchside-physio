@@ -1,0 +1,35 @@
+# Provider event recovery
+
+The local implementation can recover missing platform sandbox payment, refund and dispute events through Stripe's authenticated Events API. It imports original event IDs, creation times and the same minimized payload used by the signed webhook inbox. It does not synthesize a successful payment or infer a provider outcome from a timeout. Imported events still pass the ordinary booking, amount, currency, ordering, eligibility and financial-hold checks. Account-backed provider verification remains outstanding; current evidence uses offline API responses and the real local database/API.
+
+Recovery is disabled by default. Enabling it requires `STRIPE_RECOVERY_ENABLED=true`, `PAYMENT_PROVIDER=stripe_test`, an existing test secret and a pinned `STRIPE_ACCOUNT_ID`. Before each page, the SDK retrieves the key's current account and verifies the ID. No Connect account override or live key is accepted. The environment is still local-only; this implementation does not enable hosting, checkout, outgoing refunds or payouts.
+
+## Durable scan and coverage
+
+Migration 46 adds scan runs and separate webhook/API provenance on inbox events. Migration 47 adds run-scoped event receipts. A scan fixes its inclusive provider creation-time window. The initial window starts at the earliest recorded payment attempt. Subsequent scans overlap the last completed window by a provisional hour, run five minutes after completion and stop two minutes behind database time. Each request fetches at most 100 supported events. No `delivery_success` filter is applied, because a previously acknowledged event can be missing after local data loss.
+
+Only one unfinished platform scan exists. A transaction-scoped advisory lock coordinates starting and claiming it; an expiring claim token fences each page. Network calls happen outside database transactions. Account verification and page fetch each use the installed SDK with a ten-second timeout and no automatic network retry. Separate recovery and notification worker timers prevent ordinary provider HTTP latency from blocking the mail loop. A worker imports one page per cycle, then releases its lease.
+
+The inbox rows, provenance, unique run/event receipts, page count and cursor commit together. Conflicting event identifiers, invalid/live/Connect envelopes, unsupported event types, out-of-window or forward-moving timestamps, repeated IDs/cursors and malformed pages reject the entire page. A final lease check after writes rolls back a page that expired while waiting on database work. A lost worker's next owner resumes the same committed cursor. A stale owner cannot advance or fail the newer claim. Existing webhook deduplication and held review reasons survive API corroboration.
+
+A scan becomes `succeeded` only when the provider reports no further page. This means the selected event window was imported, not that every event was processed or that the financial ledger is complete. Stripe exposes full event data for only 30 days; expired coverage and a changed pinned account produce a held review incident instead of silently skipping the gap. This control cannot resolve those gaps. Event-generation failures, data loss before recorded attempts, events unavailable through the listing API, Connect accounts, incomplete object histories and complete account/balance reconciliation remain separate work.
+
+## Operator workflow and notifications
+
+The MFA administrator's Provider Events tab shows the latest ten scans, window bounds in Ireland time, counts, status and a safe error. Anonymous users, requesters, practitioners and password-only administrators cannot read it or retry. The response excludes claim tokens, lease internals, raw provider responses and keys.
+
+A failed page retries with bounded exponential delays. Five consecutive failures hold the scan and emit one `finance.reconciliation_mismatch` incident. An MFA administrator can queue a failed scan again with a reason; a transaction records the audit and `finance.recovery_retried` notice. Completion of that explicitly retried scan emits `finance.recovery_resumed`. Routine empty periodic scans do not create recurring completion email. Account/retention review holds cannot be dismissed through Retry. A retry queued while provider integration is disabled remains pending, as the UI explains.
+
+Fanout and SMTP preflight recheck the current active administrator, run identity, retry generation and relevant run status. Superseded failure/retry emails are suppressed. Delivered inbox entries remain historical and link to current recovery status. These notifications do not change money, booking identity disclosure, dispute decisions or payout holds.
+
+## Verification
+
+`tests/provider-recovery.test.ts` covers the real SDK request shape through intercepted HTTP, account binding, durable pages/provenance, webhook/API deduplication, conflict rollback, malformed sequences, expired and stale leases, retention/account holds, overlap scheduling, concurrent workers, real restricted database writes, raw-error minimization, missed-dispute processing, administrator API denials, retry audit, local SMTP and suppression after claim. Browser evidence separately covers the MFA gate, incident link, failed → pending → imported states, retry reason, lifecycle inbox links and a 390-pixel layout. No account-backed API, native provider delivery or production reconciliation is claimed.
+
+See `output/implementation/provider-recovery-verification.json` for final test totals and `output/implementation/provider-recovery-restore.json` for the populated local restore. The restored scan, event receipt and provenance digests are compared with the original; disposable QA records and the dump are removed afterward.
+
+References: [Stripe List Events](https://docs.stripe.com/api/events/list), [Stripe event recovery guidance](https://docs.stripe.com/events/manage-webhook-endpoints), and the installed Stripe SDK's `accounts.retrieveCurrent` and `events.list` implementations.
+
+The first whole-suite attempt passed all 418 test cases but failed reschedule fixture teardown on the profile/notification foreign key. Test cleanup now locks its booking/job rows before collecting outbox events and captures/removes all notifications addressed to its disposable users. This prevents scheduled lifecycle work from outrunning the cleanup snapshot. Final evidence records the corrected rerun separately; the failed attempt is retained rather than counted as a clean pass.
+
+A second whole-suite attempt exposed a separate test-only lock inversion: a direct balance-handler fault test published its receipt to the running inbox worker before taking its own booking locks. It received a database deadlock instead of the injected outbox error. Both direct-handler fault/permission scenarios now stage signed receipts and fixtures inside their own rollback transaction. The 33-scenario balance/recovery rerun passed; worker concurrency tests remain unchanged. Aggregate verification retains both failed attempts and requires a separate clean whole-suite run.

@@ -1,0 +1,31 @@
+# Account closure write boundaries
+
+This audit covers the local restricted runtime (`pitchside_api`). Client Data API roles cannot write these domain tables. Migrations/fixtures run under a separate administrative context; those privileged tools deliberately bypass application write triggers. Closure is permanent access removal with explicitly retained records, not complete erasure.
+
+The confirmation transaction owns the profile row before rereading obligations and freezing access. Protected writes take a shared lock on the relevant live profiles in UUID order. If the write wins, its committed obligation is visible to closure. If closure wins, the waiting write sees the new state and rejects. Tests observe PostgreSQL blocking relationships for both orders rather than relying on a fixed sleep. PostgreSQL documents [row-lock conflicts](https://www.postgresql.org/docs/17/explicit-locking.html) and [conditional row triggers](https://www.postgresql.org/docs/17/sql-createtrigger.html).
+
+| State or operation | Local boundary | Deliberate retained-state behavior |
+| --- | --- | --- |
+| Profile/preferences, credentials, photo, availability, device token | Existing live-profile write trigger; credential upload additionally holds the storage advisory lock through its storage write and SQL commit | Freeze disables devices. Completion deletes local personal state; failed cleanup remains pending. |
+| Saved jobs and conversation membership/read/mute state | Insert/update requires a live subject profile | Removal remains possible; an old read/mute request cannot recreate deleted membership. |
+| Support conversations and organisation creation | Transaction includes protected author/member inserts | A failed member/author write rolls back the newly created container. |
+| Case and review authorship | Insert and changes to author/content require the author to be active | Administrator resolution and moderation status changes remain available on retained history. |
+| Reschedule proposals | Pending/accepted writes require an active proposer | Decline/revocation can finish obsolete consent. Existing active bookings already hold closure. |
+| Payer consent | Pending/accepted writes require active proposer and proposed payer | Cancellation/expiry can finish stale consent. Previous payer is historical attribution, not a new recipient grant. |
+| Ownership consent | Pending/accepted writes require both active parties | Revocation/expiry remain possible. Membership revisions and organisation authority checks still apply. |
+| Organisation invitation | Pending/accepted writes require active inviter and any linked invitee | Address-only invitations have no fabricated invitee profile. Revocation/expiry remain possible. |
+| Account export and deletion intake | Insert requires an active subject; export additionally checks current account/email under a shared profile lock | Export expiry/purge is allowed. Existing review status rules remain versioned. |
+| Open job/quote/application/new booking | Existing live-profile guards cover responsible subjects and new booking parties | Closed jobs may be closed/removed without changing content or undoing moderation. Reopening/content edits still fail for closed owners/payers. |
+| Assigned payer on an open request | Live closure hold counts draft/awaiting-payment/open/reserved requests where the account is payer but not owner | Explicit new-payer acceptance must remove the obligation before closure can be reviewed as ready. |
+| Retained booking disputes | An active authorised counterparty may report a historical booking | MFA-admin settlement remains available. Resuming a booking requires all participant accounts to be active. No account is restored by settlement. |
+| Payments/provider records | Append-only settlement history and existing provider reconciliation rules | Late provider truth must remain recordable. The local simulator is not evidence of real refunds or transfers. |
+| In-app/email delivery | Current recipient/account/version checks plus ordered event locks before final cleanup | Only explicit closure receipts use the bounded private address after sign-in is revoked. Normal events cannot grant access to a closed account. |
+| Administrator recipient selection | Only active, non-suspended admin profiles are selected | A closing admin is excluded from new support membership and operational recipient discovery. |
+
+Migration 34 adds the new guards and a narrow closed-job exception. That exception permits only closing/moderation fields and version changes; every other field must remain identical. Existing removal markers cannot be undone or rewritten through it. It does not grant administrator privileges: HTTP endpoints still enforce current role/MFA and booking constraints.
+
+The added executable checks exercise eleven denied personal/consent mutations, allowed consent revocation, both payer-consent/closure race orders, assigned-payer release through the actual consent API, and historical dispute settlement/moderation without account or job resurrection. The broader suite continues to test the existing credential/profile, Auth/session, finance, organisation and notification boundaries.
+
+Remaining scope: this is not a claim that an HTTP request already authorised before revocation is globally cancelled. Administrative requests and provider callbacks still need their own resource invariants; a closing account cannot create protected personal state, but role revocation does not retroactively undo an already committed operation. External Auth/Storage network failure reconciliation, broader erasure, backup restoration suppression and independent load/security review remain release work.
+
+Replacement-cover addition (migration 37): `private.replacement_requests` checks its initiator through the same live-account insert guard. Runtime cannot update/delete consent records; lifecycle changes happen through the job-transition trigger. Links and acknowledgements are retained transaction history, not personal profile content, and are included only in the initiator’s own account export. Original booking/request/payer holds still apply; creating a link does not bypass an existing closure hold. See `docs/replacement-cover.md`.
