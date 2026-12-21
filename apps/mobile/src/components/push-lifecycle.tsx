@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import { router } from "expo-router";
 import { useSession } from "./session";
-import { pushAdapter, listenPush } from "../push-adapter";
+import { pushAdapter, listenPush } from "../push-runtime";
 import { syncPush, pushNotificationId } from "../push-client";
 import { mobileNotificationRoute } from "@pitchside/contracts/notification-route";
 import { createPushRefresh } from "../push-refresh";

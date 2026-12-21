@@ -55,8 +55,7 @@ export function PayoutAccount({
           </Text>
           {!v.data.available && (
             <Text style={s.notice}>
-              Payout provider setup is not connected in this local preview. No
-              real payout can be made.
+              Payout setup is unavailable. No real payout can be made.
             </Text>
           )}
           {!!v.data.account?.checked_at && (

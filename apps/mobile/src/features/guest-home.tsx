@@ -1,3 +1,4 @@
+import { hosted } from "../api-url";
 import { useSiteContent } from "./use-site-content";
 import { useState } from "react";
 import {
@@ -11,10 +12,14 @@ import {
 import { router } from "expo-router";
 import { AppIcon } from "../components/app-icon";
 
+import { GuestPitch } from "./guest-pitch";
+import { ExploreLinks } from "./public-info";
+import { coverDestination } from "../discovery";
 import { MatchdayHero } from "./matchday-hero";
 const care = require("../../assets/pitchside-care.jpg");
 const team = require("../../assets/team-preparation.jpg");
-const start = () => router.push("/profile/register");
+const start = () => router.push(coverDestination("fixture", false) as any);
+const season = () => router.push(coverDestination("seasonal", false) as any);
 
 function Action({
   title,
@@ -58,12 +63,12 @@ export function GuestHome({ coverOnly = false }: { coverOnly?: boolean }) {
             "Find someone for your club",
             "Arrange season-long cover",
           ],
-        ].map(([photo, title, body, action]) => (
+        ].map(([photo, title, body, action], index) => (
           <Pressable
             key={title}
             accessibilityRole="button"
             accessibilityLabel={action}
-            onPress={start}
+            onPress={index ? season : start}
             style={s.quickRow}
           >
             <Image source={photo} style={s.quickImage} resizeMode="cover" />
@@ -75,6 +80,7 @@ export function GuestHome({ coverOnly = false }: { coverOnly?: boolean }) {
           </Pressable>
         ))}
       </View>
+      {!coverOnly && <GuestPitch />}
       <View style={s.offer}>
         <View style={s.offerTop}>
           <Text style={s.offerLabel}>A GOOD PLACE TO START</Text>
@@ -113,11 +119,11 @@ export function GuestHome({ coverOnly = false }: { coverOnly?: boolean }) {
             body: "Advertise a role and review applications.",
             cta: "Find season-long support",
           },
-        ].map((item) => (
+        ].map((item, index) => (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={item.cta}
-            onPress={start}
+            onPress={index ? season : start}
             style={s.serviceCard}
             key={item.title}
           >
@@ -171,7 +177,7 @@ export function GuestHome({ coverOnly = false }: { coverOnly?: boolean }) {
           <Text style={s.kicker}>PLAN BEYOND THIS WEEKEND</Text>
           <Text style={s.seasonTitle}>{text("mobile.season.title")}</Text>
           <Text style={s.subtitle}>{text("mobile.season.body")}</Text>
-          <Action title="Advertise a club role" onPress={start} />
+          <Action title="Advertise a club role" onPress={season} />
         </View>
       </View>
       <Text style={s.sectionTitle}>Good cover, less guesswork.</Text>
@@ -243,7 +249,10 @@ export function GuestHome({ coverOnly = false }: { coverOnly?: boolean }) {
       ))}
       <View style={s.final}>
         <Text style={s.sectionTitle}>Your next fixture starts here.</Text>
-        <Action title="Create your free account" onPress={start} />
+        <Action
+          title="Create your free account"
+          onPress={() => router.push("/profile/register")}
+        />
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/profile")}
@@ -260,12 +269,11 @@ export function GuestHome({ coverOnly = false }: { coverOnly?: boolean }) {
         <Text style={s.serviceBody}>Are you a practitioner?</Text>
         <Text style={s.serviceLink}>Explore work opportunities →</Text>
       </Pressable>
-      <Action
-        title="Contact Pitchside"
-        onPress={() => router.push("/support")}
-      />
+      <ExploreLinks />
       <Text style={s.preview}>
-        Local preview · illustrative imagery · no live bookings or payments.
+        {hosted
+          ? "Test listings only · Payments disabled"
+          : "Local preview · Illustrative imagery · No live bookings or payments"}
       </Text>
     </>
   );

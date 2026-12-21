@@ -39,6 +39,8 @@ export function isInternalDestination(path: string): boolean {
 }
 export function isMobileDestination(path: string): boolean {
   if (!isInternalDestination(path)) return false;
+  if (["/about", "/faq", "/how-it-works"].includes(path.split(/[?#]/)[0]))
+    return true;
   if (/^\/articles(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(path.split(/[?#]/)[0]))
     return true;
   if (

@@ -1,12 +1,15 @@
+import { hosted } from "../api-url";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 
 export function AccountOnboarding({
+  next,
   verify,
   request,
   persist,
 }: {
+  next?: string;
   verify: boolean;
   request: (path: string, method?: string, data?: any) => Promise<any>;
   persist: (session: any) => Promise<void>;
@@ -69,7 +72,9 @@ export function AccountOnboarding({
       <Text style={s.body}>
         {verifying
           ? "Enter the six-digit code from your latest verification email. The code expires after 30 minutes."
-          : "Create your shared Pitchside account for the website and app."}
+          : hosted
+            ? "We’ll email you a six-digit code. Use test details and keep personal documents off this app."
+            : "Create your shared Pitchside account for the website and app."}
       </Text>
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
@@ -153,7 +158,10 @@ export function AccountOnboarding({
               });
               setCode("");
               await persist(result.session);
-              router.replace("/discover");
+              router.replace(
+                (next ||
+                  (profession === "Club organiser" ? "/" : "/discover")) as any,
+              );
             } else {
               const result = await request("/auth/register", "POST", {
                 email: email.trim(),
@@ -182,6 +190,16 @@ export function AccountOnboarding({
               }),
             true,
           )}
+        {button(
+          "Already a member? Sign in",
+          () =>
+            router.replace(
+              (next
+                ? "/profile?next=" + encodeURIComponent(next)
+                : "/profile") as any,
+            ),
+          true,
+        )}
         <Text style={s.body}>
           Use the latest email if you requested another code. Check your spam
           folder if it has not arrived.

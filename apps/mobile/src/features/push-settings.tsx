@@ -1,6 +1,7 @@
+import { hosted } from "../api-url";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { View, Text, Pressable, StyleSheet, Linking } from "react-native";
-import { pushAdapter } from "../push-adapter";
+import { pushAdapter } from "../push-runtime";
 import {
   enablePush,
   type PushRequest,
@@ -87,8 +88,9 @@ export function PushSettings({ request }: { request: PushRequest }) {
         private message or booking details.
       </Text>
       <Text style={s.body}>
-        Remote delivery is not configured in this local preview. Your inbox and
-        email remain available.
+        {hosted
+          ? "Push delivery is unavailable. Check your in-app inbox and account email for updates."
+          : "Push delivery is unavailable in local preview."}
       </Text>
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
@@ -137,7 +139,7 @@ export function PushSettings({ request }: { request: PushRequest }) {
         </>
       ) : (
         <Text style={s.body}>
-          Open the Android or iOS app to enable this device.
+          Device registration is unavailable in this preview.
         </Text>
       )}
       {button("Refresh notification devices", () => void act(async () => {}))}

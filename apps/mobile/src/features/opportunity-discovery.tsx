@@ -12,44 +12,7 @@ import { router } from "expo-router";
 import { useOpportunities } from "@pitchside/contracts/use-opportunities";
 import { AppIcon } from "../components/app-icon";
 
-const counties = [
-  "Carlow",
-  "Cavan",
-  "Clare",
-  "Cork",
-  "Donegal",
-  "Dublin",
-  "Galway",
-  "Kerry",
-  "Kildare",
-  "Kilkenny",
-  "Laois",
-  "Leitrim",
-  "Limerick",
-  "Longford",
-  "Louth",
-  "Mayo",
-  "Meath",
-  "Monaghan",
-  "Offaly",
-  "Roscommon",
-  "Sligo",
-  "Tipperary",
-  "Waterford",
-  "Westmeath",
-  "Wexford",
-  "Wicklow",
-];
-const sports = [
-  "Rugby",
-  "Soccer",
-  "Gaelic football",
-  "Hurling",
-  "Camogie",
-  "Hockey",
-  "Athletics",
-  "Other",
-];
+import { counties, sports } from "../discovery";
 const when = (date: string) =>
   new Date(date).toLocaleString("en-IE", {
     weekday: "short",
@@ -86,6 +49,8 @@ type DiscoveryProps = {
   identity: string | null;
   onOpen: (id: string) => void;
   refreshRevision?: number;
+  initialCounty?: string;
+  initialSport?: string;
 };
 
 export function OpportunityDiscovery(props: DiscoveryProps) {
@@ -99,13 +64,19 @@ function OpportunityDiscoveryContent({
   identity,
   onOpen,
   refreshRevision = 0,
+  initialCounty = "",
+  initialSport = "",
 }: DiscoveryProps) {
   const [q, setQ] = useState(""),
-    [county, setCounty] = useState(""),
-    [sport, setSport] = useState(""),
+    [county, setCounty] = useState(
+      counties.includes(initialCounty) ? initialCounty : "",
+    ),
+    [sport, setSport] = useState(
+      sports.includes(initialSport) ? initialSport : "",
+    ),
     [type, setType] = useState(""),
     [saved, setSaved] = useState(false),
-    [filtersOpen, setFiltersOpen] = useState(false),
+    [filtersOpen, setFiltersOpen] = useState(!!(county || sport)),
     [error, setError] = useState("");
   const listing = useOpportunities(request, identity, {
     q,

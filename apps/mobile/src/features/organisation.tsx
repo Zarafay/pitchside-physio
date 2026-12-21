@@ -240,7 +240,7 @@ export function OrganisationTeam({ request }: { request: Request }) {
                     <Text style={s.body}>
                       Invite an existing or new teammate. They must verify their
                       email and accept before gaining access. Invitations expire
-                      after seven days; emails stay in the local inbox.
+                      after seven days.
                     </Text>
                     {input("Email address", email, setEmail, true)}
                     {["manager", "finance"].map((r) => (
@@ -261,7 +261,7 @@ export function OrganisationTeam({ request }: { request: Request }) {
                       </Pressable>
                     ))}
                     {button(
-                      "Send local invitation",
+                      "Send invitation",
                       () =>
                         void act(`/v1/organisations/${o.id}/invite`, {
                           email,

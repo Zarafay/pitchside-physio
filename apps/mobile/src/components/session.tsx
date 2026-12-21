@@ -13,7 +13,7 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { SessionController } from "../session-controller";
 import { createSessionClient } from "../session-request";
-import { mobileApiURL } from "../api-url";
+import { mobileConnection, mobileApiURL } from "../api-url";
 type SessionValue = ReturnType<SessionController["getSnapshot"]> &
   ReturnType<typeof createSessionClient> & {
     me: any;
@@ -38,10 +38,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
               storage: () => window.sessionStorage,
             })
           : {
-              read: () => SecureStore.getItemAsync("pitchside-session"),
+              read: () => SecureStore.getItemAsync(mobileConnection.sessionKey),
               write: (value) =>
-                SecureStore.setItemAsync("pitchside-session", value),
-              remove: () => SecureStore.deleteItemAsync("pitchside-session"),
+                SecureStore.setItemAsync(mobileConnection.sessionKey, value),
+              remove: () =>
+                SecureStore.deleteItemAsync(mobileConnection.sessionKey),
             },
       ),
   );

@@ -13,7 +13,8 @@ import {
   type DeviceProof,
   type PushPermission,
 } from "./push-client";
-const key = "pitchside-push-installation";
+import { mobileConnection } from "./api-url";
+const key = mobileConnection.deviceKey;
 let creating: Promise<DeviceProof> | null = null;
 const normalize = (
   p: Notifications.NotificationPermissionsStatus,

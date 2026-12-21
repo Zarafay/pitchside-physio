@@ -51,7 +51,9 @@ import {
 } from "@pitchside/contracts/replacement";
 import { MessageHistory } from "./src/features/message-history";
 import { useConversation } from "@pitchside/contracts/use-conversation";
-import { mobileConversationSocket } from "./src/api-url";
+import { isInfoPage, infoTitles, selectedCover } from "./src/discovery";
+import { PublicInfo, ExploreLinks } from "./src/features/public-info";
+import { hosted, mobileConversationSocket } from "./src/api-url";
 import { useForeground } from "./src/components/use-foreground";
 import { PostingContext } from "./src/features/posting-context";
 import { ProfilePhoto } from "./src/features/profile-photo";
@@ -103,6 +105,14 @@ const when = (s: string) =>
   });
 const label = (s: string) => s.replaceAll("_", " ");
 export default function App() {
+  const { generation } = useSession();
+  const { screen, replacement, cover } = useLocalSearchParams();
+  // Scope forms, private results and scroll position to this route and login.
+  return (
+    <Workspace key={JSON.stringify([generation, screen, replacement, cover])} />
+  );
+}
+function Workspace() {
   const { width } = useWindowDimensions();
   const {
     session,
@@ -131,8 +141,18 @@ export default function App() {
     q?: string;
     flag?: string;
     section?: string;
+    sport?: string;
+    county?: string;
+    cover?: string;
   }>();
   const scroll = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const returnPath =
+    typeof searchParams.next === "string" &&
+    isMobileDestination(searchParams.next)
+      ? searchParams.next
+      : "";
+  const authPath = (path: string) =>
+    returnPath ? path + "?next=" + encodeURIComponent(returnPath) : path;
   const [viewport, setViewport] = useState({ y: 0, height: 0 });
   const scrollToMessage = useCallback(
     (y: number) => scroll.current?.scrollTo({ y, animated: false }),
@@ -147,7 +167,9 @@ export default function App() {
   const [replacementAck, setReplacementAck] = useState<Record<string, boolean>>(
     {},
   );
-  const [replacementKey, setReplacementKey] = useState("");
+  const [replacementKey] = useState(() =>
+    replacementId ? Crypto.randomUUID() : "",
+  );
   const loadedReplacement = useRef("");
   const tab =
     (
@@ -181,7 +203,7 @@ export default function App() {
     searchParams.section === "credentials" && me?.is_practitioner
       ? "Credentials"
       : selectedProfileSection;
-  const [jobLoading, setJobLoading] = useState(false);
+  const [jobLoading, setJobLoading] = useState(true);
   const [jobError, setJobError] = useState("");
   const [jobRevision, setJobRevision] = useState(0);
   const [jobs, setJobs] = useState<any[]>([]),
@@ -196,7 +218,7 @@ export default function App() {
     [amount, setAmount] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [ready, setReady] = useState(false),
+    [ready, setReady] = useState(!session),
     [rates, setRates] = useState(""),
     [availability, setAvailability] = useState("");
   const [credentialKind, setCredentialKind] = useState("qualification"),
@@ -204,12 +226,18 @@ export default function App() {
     [credentialExpiry, setCredentialExpiry] = useState(""),
     [credentials, setCredentials] = useState<any[]>([]);
   const [candidates, setCandidates] = useState<any[]>([]),
-    [newRequest, setNewRequest] = useState(false),
+    [newRequest, setNewRequest] = useState(
+      () =>
+        pathname === "/requests" &&
+        (!!replacementId || !!selectedCover(searchParams.cover)),
+    ),
     [step, setStep] = useState(0);
   const [form, setForm] = useState<any>({
     organisation_id: "",
     organisation_label: "",
-    cover_type: "fixture",
+    cover_type: replacementId
+      ? "fixture"
+      : (selectedCover(searchParams.cover) ?? "fixture"),
     title: "",
     sport: "Rugby",
     county: "Dublin",
@@ -242,19 +270,10 @@ export default function App() {
     });
   };
   useEffect(() => {
-    if (!replacementId || !session) {
-      setReplacement(null);
-      loadedReplacement.current = "";
-      return;
-    }
+    if (!replacementId || !session) return;
     const loadKey = `${generation}:${replacementId}`;
     if (loadedReplacement.current === loadKey) return;
     let active = true;
-    setNewRequest(true);
-    setStep(0);
-    setReplacement(null);
-    setReplacementAck({});
-    setReplacementKey(Crypto.randomUUID());
     void request(`/v1/bookings/${replacementId}/replacement-context`)
       .then((c: any) => {
         if (active) {
@@ -274,19 +293,28 @@ export default function App() {
     };
   }, [replacementId, request, session, generation]);
   const [discoveryRevision, setDiscoveryRevision] = useState(0);
-  const loadVersion = useRef(0);
+  const [loads] = useState(() => {
+    let latest = 0;
+    return {
+      start() {
+        const id = ++latest;
+        return () => latest === id;
+      },
+      cancel() {
+        latest++;
+      },
+    };
+  });
   const load = useCallback(async () => {
-    const version = ++loadVersion.current;
-    const current = () =>
-      version === loadVersion.current && (!session || isCurrentSession());
-    try {
-      const j = await request("/v1/jobs");
-      if (!current()) return;
-      setJobs(j);
-      setError("");
-      if (session) {
-        const u = await request("/v1/me");
+    const isLatest = loads.start();
+    const current = () => isLatest() && (!session || isCurrentSession());
+    // Guests load their public content in the relevant screen. A listings
+    // outage must never block sign-in, verification or password recovery.
+    if (!session) return;
+    await request("/v1/me")
+      .then(async (u) => {
         if (!current()) return;
+        setError("");
         setMe(u);
         if (u.admin_mfa_required) {
           setOwnRequests([]);
@@ -295,32 +323,32 @@ export default function App() {
           setThreads([]);
           return;
         }
-        const [b, n, t, own] = await Promise.all([
+        const [b, n, t, own, j] = await Promise.all([
           request("/v1/bookings"),
           request("/v1/notifications"),
           request("/v1/conversations"),
           request("/v1/jobs?mine=1"),
+          request("/v1/jobs"),
         ]);
         if (!current()) return;
         setOwnRequests(own);
         setBookings(b);
         setNotes(n);
         setThreads(t);
-      }
-    } catch (e: any) {
-      if (current()) setError(e.message);
-    } finally {
-      if (current()) {
-        setReady(true);
-        setDiscoveryRevision((v) => v + 1);
-      }
-    }
-  }, [request, session, setMe, isCurrentSession]);
+        setJobs(j);
+      })
+      .catch((e: Error) => {
+        if (current()) setError(e.message);
+      })
+      .finally(() => {
+        if (current()) {
+          setReady(true);
+          setDiscoveryRevision((v) => v + 1);
+        }
+      });
+  }, [request, session, setMe, isCurrentSession, loads]);
   const meId = me?.id;
   const mfaRequired = me?.admin_mfa_required;
-  useEffect(() => {
-    setViewport((v) => ({ ...v, y: 0 }));
-  }, [meId]);
   useEffect(() => {
     let active = true;
     if (focused && meId && !mfaRequired)
@@ -354,9 +382,9 @@ export default function App() {
   useEffect(() => {
     if (restored && focused) void load();
     return () => {
-      ++loadVersion.current;
+      loads.cancel();
     };
-  }, [restored, focused, load, pathname, dataRevision]);
+  }, [restored, focused, load, pathname, dataRevision, loads]);
   const threadId = pathname.startsWith("/messages/")
     ? pathname.split("/")[2]
     : null;
@@ -390,22 +418,21 @@ export default function App() {
     let active = true;
     const parts = pathname.split("/").filter(Boolean);
     if (parts[0] === "jobs" && parts[1]) {
-      setJobLoading(true);
-      setJobError("");
-      setJob(null);
       void request(`/v1/jobs/${parts[1]}`)
         .then((j: any) => {
           if (active) {
+            setJobError("");
             setJob(j);
           }
         })
         .catch((e: any) => {
-          if (active)
-            setJobError(
-              /Invalid UUID/i.test(e.message)
-                ? "This link is invalid. Browse opportunities to find current cover."
-                : e.message,
-            );
+          if (!active) return;
+          setJob(null);
+          setJobError(
+            /Invalid UUID/i.test(e.message)
+              ? "This link is invalid. Browse opportunities to find current cover."
+              : e.message,
+          );
         })
         .finally(() => {
           if (active) setJobLoading(false);
@@ -415,9 +442,6 @@ export default function App() {
       active = false;
     };
   }, [focused, pathname, request, dataRevision, jobRevision]);
-  useEffect(() => {
-    setAmount("");
-  }, [pathname]);
   const button = (title: string, onPress: () => void, secondary = false) => (
     <Pressable
       accessibilityRole="button"
@@ -486,111 +510,117 @@ export default function App() {
             </View>
           ) : (
             <Text numberOfLines={1} style={s.headerTitle}>
-              {["/staff-invitations", "/admin/staff-invitations"].includes(
-                pathname,
-              )
-                ? "Staff invitations"
-                : pathname === "/profile/workspace"
-                  ? "Staff workspace"
-                  : pathname.startsWith("/advert-payments")
-                    ? "Advert payments"
-                    : pathname === "/finance"
-                      ? "Finance"
-                      : pathname === "/verification"
-                        ? "Verification"
-                        : pathname === "/support-cases"
-                          ? "Support cases"
-                          : pathname === "/admin/content-changes"
-                            ? "Content changes"
-                            : pathname.startsWith("/articles")
-                              ? "Pitchside journal"
-                              : pathname.startsWith("/policies")
-                                ? "Platform policies"
-                                : pathname === "/support"
-                                  ? "Contact support"
-                                  : pathname === "/admin/staff"
-                                    ? "Staff access"
-                                    : pathname === "/admin/bank-payouts"
-                                      ? "Bank payouts"
-                                      : pathname === "/admin/transfers"
-                                        ? "Practitioner transfers"
-                                        : pathname === "/admin/connect-accounts"
-                                          ? "Payout accounts"
-                                          : pathname === "/admin/email-capacity"
-                                            ? "Email capacity"
-                                            : pathname === "/admin/auth-email"
-                                              ? "Auth emails"
-                                              : pathname ===
-                                                  "/admin/guest-email"
-                                                ? "Guest enquiry emails"
-                                                : pathname === "/admin/contacts"
-                                                  ? "Contact enquiries"
-                                                  : pathname === "/admin/flags"
-                                                    ? "Moderation flags"
+              {isInfoPage(pathname)
+                ? infoTitles[pathname]
+                : ["/staff-invitations", "/admin/staff-invitations"].includes(
+                      pathname,
+                    )
+                  ? "Staff invitations"
+                  : pathname === "/profile/workspace"
+                    ? "Staff workspace"
+                    : pathname.startsWith("/advert-payments")
+                      ? "Advert payments"
+                      : pathname === "/finance"
+                        ? "Finance"
+                        : pathname === "/verification"
+                          ? "Verification"
+                          : pathname === "/support-cases"
+                            ? "Support cases"
+                            : pathname === "/admin/content-changes"
+                              ? "Content changes"
+                              : pathname.startsWith("/articles")
+                                ? "Pitchside journal"
+                                : pathname.startsWith("/policies")
+                                  ? "Platform policies"
+                                  : pathname === "/support"
+                                    ? "Contact support"
+                                    : pathname === "/admin/staff"
+                                      ? "Staff access"
+                                      : pathname === "/admin/bank-payouts"
+                                        ? "Bank payouts"
+                                        : pathname === "/admin/transfers"
+                                          ? "Practitioner transfers"
+                                          : pathname ===
+                                              "/admin/connect-accounts"
+                                            ? "Payout accounts"
+                                            : pathname ===
+                                                "/admin/email-capacity"
+                                              ? "Email capacity"
+                                              : pathname === "/admin/auth-email"
+                                                ? "Auth emails"
+                                                : pathname ===
+                                                    "/admin/guest-email"
+                                                  ? "Guest enquiry emails"
+                                                  : pathname ===
+                                                      "/admin/contacts"
+                                                    ? "Contact enquiries"
                                                     : pathname ===
-                                                        "/admin/incidents"
-                                                      ? "Incidents"
-                                                      : pathname.startsWith(
-                                                            "/jobs/",
-                                                          )
-                                                        ? "Opportunity"
+                                                        "/admin/flags"
+                                                      ? "Moderation flags"
+                                                      : pathname ===
+                                                          "/admin/incidents"
+                                                        ? "Incidents"
                                                         : pathname.startsWith(
-                                                              "/bookings/",
+                                                              "/jobs/",
                                                             )
-                                                          ? "Booking"
+                                                          ? "Opportunity"
                                                           : pathname.startsWith(
-                                                                "/messages/",
+                                                                "/bookings/",
                                                               )
-                                                            ? "Conversation"
-                                                            : pathname ===
-                                                                "/payout-settings"
-                                                              ? "Payout settings"
+                                                            ? "Booking"
+                                                            : pathname.startsWith(
+                                                                  "/messages/",
+                                                                )
+                                                              ? "Conversation"
                                                               : pathname ===
-                                                                  "/profile/settings"
-                                                                ? "Settings"
+                                                                  "/payout-settings"
+                                                                ? "Payout settings"
                                                                 : pathname ===
-                                                                    "/profile/availability"
-                                                                  ? "Availability"
+                                                                    "/profile/settings"
+                                                                  ? "Settings"
                                                                   : pathname ===
-                                                                      "/profile/register"
-                                                                    ? "Create account"
+                                                                      "/profile/availability"
+                                                                    ? "Availability"
                                                                     : pathname ===
-                                                                        "/profile/verify"
-                                                                      ? "Verify email"
+                                                                        "/profile/register"
+                                                                      ? "Create account"
                                                                       : pathname ===
-                                                                          "/profile/recovery"
-                                                                        ? "Reset password"
+                                                                          "/profile/verify"
+                                                                        ? "Verify email"
                                                                         : pathname ===
-                                                                            "/organisation"
-                                                                          ? "Club & team"
+                                                                            "/profile/recovery"
+                                                                          ? "Reset password"
                                                                           : pathname ===
-                                                                              "/applications"
-                                                                            ? "Applications"
+                                                                              "/organisation"
+                                                                            ? "Club & team"
                                                                             : pathname ===
-                                                                                "/payment-requests"
-                                                                              ? "Payment requests"
-                                                                              : pathname.includes(
-                                                                                    "message-reports",
-                                                                                  )
-                                                                                ? "Message reports"
-                                                                                : tab ===
-                                                                                    "Discover"
-                                                                                  ? "Find work"
+                                                                                "/applications"
+                                                                              ? "Applications"
+                                                                              : pathname ===
+                                                                                  "/payment-requests"
+                                                                                ? "Payment requests"
+                                                                                : pathname.includes(
+                                                                                      "message-reports",
+                                                                                    )
+                                                                                  ? "Message reports"
                                                                                   : tab ===
-                                                                                      "Messages"
-                                                                                    ? "Inbox"
+                                                                                      "Discover"
+                                                                                    ? "Find work"
                                                                                     : tab ===
-                                                                                          "Requests" &&
-                                                                                        !me
-                                                                                      ? "Find cover"
+                                                                                        "Messages"
+                                                                                      ? "Inbox"
                                                                                       : tab ===
-                                                                                            "Profile" &&
+                                                                                            "Requests" &&
                                                                                           !me
-                                                                                        ? "Sign in"
+                                                                                        ? "Find cover"
                                                                                         : tab ===
-                                                                                            "Unknown"
-                                                                                          ? "Page unavailable"
-                                                                                          : tab}
+                                                                                              "Profile" &&
+                                                                                            !me
+                                                                                          ? "Sign in"
+                                                                                          : tab ===
+                                                                                              "Unknown"
+                                                                                            ? "Page unavailable"
+                                                                                            : tab}
             </Text>
           )}
         </View>
@@ -616,7 +646,9 @@ export default function App() {
       </View>
       {tab !== "Home" && (
         <Text style={s.local}>
-          LOCAL PREVIEW · SYNTHETIC DATA · SIMULATED PAYMENTS
+          {hosted
+            ? "TEST APP · PAYMENTS DISABLED"
+            : "LOCAL PREVIEW · SYNTHETIC DATA · SIMULATED PAYMENTS"}
         </Text>
       )}
       {!!error && (
@@ -640,6 +672,7 @@ export default function App() {
         // Keeping its old offset can misalign the shorter sign-in form.
         key={`${meId ?? "signed-out"}:${pathname}`}
         ref={scroll}
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         onLayout={(e) =>
           setViewport((v) => ({ ...v, height: e.nativeEvent.layout.height }))
@@ -659,7 +692,14 @@ export default function App() {
           },
         ]}
         refreshControl={
-          <RefreshControl refreshing={busy} onRefresh={() => act(load)} />
+          <RefreshControl
+            refreshing={busy}
+            onRefresh={() =>
+              act(
+                session ? load : async () => setDiscoveryRevision((v) => v + 1),
+              )
+            }
+          />
         }
       >
         {!ready ? (
@@ -702,6 +742,8 @@ export default function App() {
               router.replace("/profile");
             }}
           />
+        ) : isInfoPage(pathname) ? (
+          <PublicInfo key={pathname} path={pathname} signedIn={!!me} />
         ) : pathname === "/admin/content-changes" ? (
           <EditorialChanges key={me?.id || "guest"} request={request} />
         ) : pathname === "/articles" || pathname.startsWith("/articles/") ? (
@@ -891,7 +933,7 @@ export default function App() {
             notice("Administrator access required.")
           )
         ) : !me && (tab === "Home" || tab === "Requests") ? (
-          <GuestHome coverOnly={tab === "Requests"} />
+          <GuestHome key={discoveryRevision} coverOnly={tab === "Requests"} />
         ) : tab === "Home" ? (
           <>
             <MatchdayHero
@@ -968,8 +1010,11 @@ export default function App() {
                 ))}
               </View>
             )}
+            <ExploreLinks />
             <Text style={s.local}>
-              Local preview · synthetic data · simulated payments
+              {hosted
+                ? "Test app · Payments disabled"
+                : "Local preview · synthetic data · simulated payments"}
             </Text>
           </>
         ) : me?.admin_mfa_required ? (
@@ -1047,8 +1092,9 @@ export default function App() {
               />
               {!me ? (
                 button("Sign in to continue", () => {
-                  setJob(null);
-                  setTab("Profile");
+                  router.push(
+                    ("/profile?next=" + encodeURIComponent(pathname)) as any,
+                  );
                 })
               ) : job.is_owner ? (
                 <>
@@ -1321,6 +1367,9 @@ export default function App() {
           </View>
         ) : tab === "Discover" ? (
           <OpportunityDiscovery
+            key={JSON.stringify([searchParams.sport, searchParams.county])}
+            initialSport={searchParams.sport}
+            initialCounty={searchParams.county}
             request={request}
             identity={me?.id ?? null}
             onOpen={openJob}
@@ -1333,6 +1382,7 @@ export default function App() {
           <AccountOnboarding
             key={pathname}
             verify={pathname.endsWith("verify")}
+            next={returnPath}
             request={request}
             persist={persist}
           />
@@ -1423,12 +1473,12 @@ export default function App() {
                 )}
                 {button(
                   "Create an account",
-                  () => router.push("/profile/register"),
+                  () => router.push(authPath("/profile/register") as any),
                   true,
                 )}
                 {button(
                   "Enter verification code",
-                  () => router.push("/profile/verify"),
+                  () => router.push(authPath("/profile/verify") as any),
                   true,
                 )}
                 {button(
@@ -1449,7 +1499,9 @@ export default function App() {
                 )}
 
                 {notice(
-                  "Use a synthetic local account to explore. Profile and credential management share the same backend as the website.",
+                  hosted
+                    ? "Use the same email and password as on the Pitchside website."
+                    : "Use a synthetic account for local testing.",
                 )}
               </>
             ) : (
@@ -1609,6 +1661,10 @@ export default function App() {
                       </View>
                     ))}
                     <Text style={s.subheading}>Add a document</Text>
+                    {hosted &&
+                      notice(
+                        "Document scanning is unavailable. Do not upload personal documents.",
+                      )}
                     {[
                       "qualification",
                       "insurance",
@@ -1965,7 +2021,7 @@ export default function App() {
                           ? `Free posting. Provisional €${(pricing.fixturePlatformFeeMinor / 100).toFixed(2)} platform fee at booking confirmation.`
                           : "Final booking pricing is shown before payment."
                         : pricing
-                          ? `Provisional €${(pricing.advertPriceMinor / 100).toFixed(2)} advert / ${pricing.advertDurationDays} days, using local simulated payment.`
+                          ? `Provisional €${(pricing.advertPriceMinor / 100).toFixed(2)} advert / ${pricing.advertDurationDays} days. ${hosted ? "Payments are disabled for testing." : "Local simulated payment."}`
                           : "Final advert pricing is shown before payment.",
                     )}
                   </>
@@ -2390,7 +2446,9 @@ export default function App() {
             me?.is_practitioner
               ? ["Discover", "search", "Find work"]
               : ["Requests", "search", "Find cover"],
-            ["Bookings", "calendar", "Bookings"],
+            me
+              ? ["Bookings", "calendar", "Bookings"]
+              : ["Discover", "calendar", "Find work"],
             me
               ? ["Messages", "message", "Inbox"]
               : ["Profile", "profile", "Account"],

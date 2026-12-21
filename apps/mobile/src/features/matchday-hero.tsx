@@ -1,3 +1,4 @@
+import { coverDestination } from "../discovery";
 import { useSiteContent } from "./use-site-content";
 import { useEffect, useState } from "react";
 import {
@@ -128,10 +129,10 @@ export function MatchdayHero({
             else
               router.push(
                 guest
-                  ? "/profile/register"
+                  ? (coverDestination("fixture", false) as any)
                   : practitioner
                     ? "/discover"
-                    : "/requests",
+                    : (coverDestination("fixture", true) as any),
               );
           }}
         >

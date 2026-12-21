@@ -1,3 +1,4 @@
+import { hosted } from "../api-url";
 import { SecurityActivity } from "./security-activity";
 import { AccountSessions } from "./account-sessions";
 import { EmailIdentity } from "./email-identity";
@@ -203,7 +204,10 @@ export function AccountSettings({
           )}
           <Text style={s.body}>
             Booking, payment, account security and verification emails stay
-            enabled. Your inbox remains available when optional emails are off.
+            enabled. Your inbox remains available when optional emails are off.{" "}
+            {hosted
+              ? "Emails go to your account address."
+              : "Email is captured locally."}
           </Text>
           {button("Save notification preferences", () =>
             act(async () => {

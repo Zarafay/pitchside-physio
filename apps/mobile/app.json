@@ -41,6 +41,17 @@
           "enableBackgroundRemoteNotifications": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e0e00215-e887-4e71-a565-7396d49509c8"
+      }
+    },
+    "owner": "shipiotech"
   }
 }
