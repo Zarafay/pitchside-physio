@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import express from "express";
 import { once } from "node:events";
 import type { IncomingMessage } from "node:http";
+import { assets } from "../apps/api/src/map-assets.generated.ts";
 import { readFileSync } from "node:fs";
 import {
   requestAddress,
@@ -184,9 +185,11 @@ it("keeps internal jobs outside the API rewrite and includes map assets", () => 
     config.services.web.functions["app/internal/work/route.ts"]
       .experimentalTriggers[0].topic,
   ).toBe("pitchside-work");
-  expect(config.services.api.functions["src/main.ts"].includeFiles).toBe(
-    "src/maps/**",
-  );
+  expect(config.rewrites).toContainEqual({ source: "/", destination: { service: "web" } });
+  expect([...assets.keys()].sort()).toEqual([
+    "leaflet.css", "leaflet.js", "picker", "picker.css", "picker.js",
+  ]);
+  expect(assets.get("picker")).toContain("Use map centre");
 });
 
 import { scanViaGateway } from "../apps/api/src/document-scanner.ts";

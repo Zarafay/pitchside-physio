@@ -28,7 +28,7 @@
       "framework": "nestjs",
       "entrypoint": "src/main.ts",
       "functions": {
-        "src/main.ts": { "maxDuration": 240, "includeFiles": "src/maps/**" }
+        "src/main.ts": { "maxDuration": 240 }
       }
     }
   },

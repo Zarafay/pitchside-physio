@@ -112,3 +112,5 @@ temp/
 !/planning/notification-catalog-additions.json
 __pycache__/
 *.py[cod]
+
+/apps/api/src/map-assets.generated.ts

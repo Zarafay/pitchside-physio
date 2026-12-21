@@ -1,6 +1,6 @@
 # Pitchside Physio on Vercel
 
-This is an offline preparation for a restricted staging environment. Public production remains disabled. The repository root contains the [service configuration](../vercel.json). The normal local API, Next.js rewrite and workers continue to use the development database.
+The main branch deploys to the Vercel production target with restricted staging settings. Live payments remain disabled. Run npm install after editing the map assets to refresh their generated module. The repository root contains the [service configuration](../vercel.json). The normal local API, Next.js rewrite and workers continue to use the development database.
 
 ## What runs where
 

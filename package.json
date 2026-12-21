@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "node scripts/bundle-map-assets.mjs",
     "dev": "concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
     "dev:api": "tsx watch apps/api/src/main.ts",
     "dev:isolated": "concurrently -k -n api,worker,web \"npm run dev:api:isolated\" \"npm run dev:worker\" \"npm run dev:web\"",
