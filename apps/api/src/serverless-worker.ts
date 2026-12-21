@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { createConversationLiveStore } from "./conversation-live-store.ts";
 import { processStagingGuestEmail } from "./staging-email.ts";
 import { purgeEmailChangeAddresses } from "./email-change-notice.ts";
@@ -42,6 +43,20 @@ const groups = {
   ],
 };
 
+// A burst of concurrent workers can exhaust the session pool briefly.
+// Retry connection acquisition only, before acquiring a lock or doing work.
+async function workerSession() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await sessionPool.connect();
+    } catch (error) {
+      if (attempt >= 5 || !(error instanceof Error) ||
+          !error.message.includes("EMAXCONNSESSION")) throw error;
+      await delay(400 * 2 ** attempt + Math.random() * 300);
+    }
+  }
+}
+
 export async function runServerlessJob(job: Job) {
   requireRuntimeDatabaseContext();
   if (job === "guest") return processStagingGuestEmail();
@@ -58,7 +73,7 @@ export async function runServerlessJob(job: Job) {
   }
   const tasks = new Map(localWorkerTasks().map((t) => [t.name, t]));
   // Keep sessions pinned only for scheduled groups. SMTP and event claims use SKIP LOCKED.
-  const db = await sessionPool.connect();
+  const db = await workerSession();
   let locked = false;
   const key = "pitchside:serverless:" + job;
   try {

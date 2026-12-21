@@ -9,6 +9,7 @@ const config: NextConfig = {
   // The API hosts the map document and accepts direct conversation upgrades.
   // Only the validated public origins belong in the client bundle.
   env: {
+    NEXT_PUBLIC_PITCHSIDE_HOSTED: hosted ? "1" : "0",
     PITCHSIDE_MAP_ORIGIN: hosted ? "" : api,
     PITCHSIDE_CHAT_URL: hosted ? "" : api.replace(/^http/, "ws") + "/api/live/conversation",
   },

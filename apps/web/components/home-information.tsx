@@ -270,8 +270,9 @@ export function TrustAndQuestions() {
           ))}
         </div>
         <p className="home-policy-note">
-          This is a local preview. Payments are simulated and commercial terms
-          are provisional.{" "}
+          {process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1"
+            ? "This site is for testing. No payments are taken."
+            : "This is a local preview. Payments are simulated and commercial terms are provisional."}{" "}
           <Link href="/policies">
             Read the current policy notes <ArrowUpRight size={14} />
           </Link>

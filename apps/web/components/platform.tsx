@@ -552,9 +552,11 @@ function Header() {
       </header>
       <div className="local-banner">
         <span className="dot" />
-        Local preview{" "}
+        {process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1" ? "Test site" : "Local preview"}{" "}
         <span className="banner-detail">
-          · Synthetic listings · Payments simulated
+          {process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1"
+            ? "· Email limited to test accounts · Payments disabled"
+            : "· Synthetic listings · Payments simulated"}
         </span>
       </div>
     </>
@@ -731,8 +733,9 @@ function Home() {
           )}
         </div>
         <div className="demo-note">
-          These example opportunities demonstrate the local platform. No live
-          positions are advertised.
+          {process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1"
+            ? "Test listings only. No live positions are advertised."
+            : "These example opportunities demonstrate the local platform. No live positions are advertised."}
         </div>
       </section>
       <section className="container section">
@@ -1571,7 +1574,9 @@ function AuthPage({
             {verifying
               ? "Enter the six-digit code from your latest verification email."
               : register
-                ? "Create your account and find your place in the game."
+                ? process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1"
+                  ? "Only approved test addresses can receive verification codes. Use test details and keep personal documents off this site."
+                  : "Create your account and find your place in the game."
                 : "Sign in to your Pitchside workspace."}
           </p>
           {error && <ErrorBox>{error}</ErrorBox>}
@@ -2901,10 +2906,9 @@ function PostJob() {
                     ? `Posting is free. A provisional ${money(pricing.fixturePlatformFeeMinor)} platform fee is added when confirming a selected quote.`
                     : "Current booking pricing is loading; the final total is shown before payment."
                   : pricing
-                    ? `Provisional advert price: ${money(pricing.advertPriceMinor)} for ${pricing.advertDurationDays} days. Local simulated payment.`
+                    ? `Provisional advert price: ${money(pricing.advertPriceMinor)} for ${pricing.advertDurationDays} days. Test payments only.`
                     : "Current advert pricing is loading; the final total is shown before payment."}{" "}
-                This local workspace uses synthetic activity and does not charge
-                money.
+                This test workspace does not charge money.
               </p>
             </>
           )}
