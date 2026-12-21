@@ -39,6 +39,8 @@
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@supabase/supabase-js": "^2.120.0",
+    "@vercel/functions": "4.0.6",
+    "@vercel/queue": "0.12.1",
     "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.2.3",

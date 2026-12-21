@@ -3524,7 +3524,7 @@ function Quotes() {
 }
 const webConversationSocket = () =>
   new WebSocket(
-    process.env.PITCHSIDE_CHAT_URL!,
+    process.env.PITCHSIDE_CHAT_URL || "wss://" + window.location.host + "/api/live/conversation",
   ) as unknown as ConversationSocket;
 function Messages() {
   const { notify, me, refresh } = useApp();

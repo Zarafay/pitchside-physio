@@ -1,4 +1,5 @@
 import { mailAddress } from "./mail-identity.ts";
+import { isVercel } from "./runtime-config.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "dotenv";
@@ -6,6 +7,7 @@ import { z } from "zod";
 import type { SmtpEmailConfiguration } from "./smtp-email.ts";
 
 export function loadSmtpConfiguration(): SmtpEmailConfiguration | null {
+  if (isVercel) return parseSmtpSettings(process.env, true);
   const file = path.resolve(".local/smtp-settings.env");
   if (!fs.existsSync(file)) return null;
   const stat = fs.lstatSync(file);
@@ -16,7 +18,15 @@ export function loadSmtpConfiguration(): SmtpEmailConfiguration | null {
     stat.mode & 0o077
   )
     throw Error("SMTP settings require a private owner-controlled file.");
-  const c = parse(fs.readFileSync(file));
+  return parseSmtpSettings(parse(fs.readFileSync(file)));
+}
+
+export function parseSmtpSettings(
+  c: Record<string, string | undefined>,
+  hosted = false,
+): SmtpEmailConfiguration | null {
+  if (hosted && !c.SMTP_ALLOWED_RECIPIENTS?.trim())
+    throw Error("Staging SMTP requires a recipient allowlist.");
   if (
     c.SMTP_HOST !== "smtp.gmail.com" ||
     c.SMTP_PORT !== "465" ||

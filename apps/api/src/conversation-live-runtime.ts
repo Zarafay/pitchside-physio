@@ -1,3 +1,4 @@
+import { requestAddress } from "./runtime-config.ts";
 import type { Express } from "express";
 import type { Server, IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
@@ -189,7 +190,7 @@ export function createConversationLiveRuntime(
     void (async () => {
       try {
         reservation = await store.reserve(
-          request.socket.remoteAddress || "unknown",
+          requestAddress(request),
           origin,
         );
         if (stopped || !healthy || socket.destroyed) {

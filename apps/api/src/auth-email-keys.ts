@@ -1,3 +1,4 @@
+import { isVercel } from "./runtime-config.ts";
 import fs from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
@@ -30,6 +31,19 @@ export async function loadAuthEmailPrivateKey(
   let file;
   try {
     z.uuid().parse(id);
+    if (isVercel) {
+      // Key by database UUID so rotation can retain outstanding encrypted jobs.
+      const keys = JSON.parse(process.env.AUTH_EMAIL_KEYS_JSON || "{}");
+      const armoredKey = keys[id];
+      if (
+        typeof armoredKey !== "string" ||
+        Buffer.byteLength(armoredKey) > 32768
+      )
+        throw new AuthEmailKeyUnavailable();
+      const key = await readPrivateKey({ armoredKey });
+      if (!key.isDecrypted()) throw new AuthEmailKeyUnavailable();
+      return key;
+    }
     await privateDirectory(directory);
     file = await fs.open(
       path.join(directory, id + ".asc"),

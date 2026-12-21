@@ -1,3 +1,7 @@
+import { loadSmtpConfiguration } from "./smtp-configuration.ts";
+import { isVercel } from "./runtime-config.ts";
+import { serverlessJobs } from "./serverless-jobs.ts";
+import { runServerlessJob } from "./serverless-worker.ts";
 import { mapRoutes } from "./maps.ts";
 import { advertRefundRecoveryRoutes } from "./payments/advert-refund-recovery.ts";
 import { advertRefundReviewRoutes } from "./payments/advert-refund-review.ts";
@@ -68,7 +72,7 @@ import {
   createConversationLiveRuntime,
 } from "./conversation-live-runtime.ts";
 requireRuntimeDatabaseContext();
-const workerMode = localWorkerMode();
+const workerMode = isVercel ? "queue" : localWorkerMode();
 const workers = createWorkerSupervisor(
   workerMode === "embedded" ? localWorkerTasks(true) : [],
   (name, failure) =>
@@ -81,6 +85,11 @@ let live: ReturnType<typeof createConversationLiveRuntime> | undefined;
 server.set("trust proxy", false);
 server.disable("x-powered-by");
 server.use(helmet({ contentSecurityPolicy: false }));
+if (isVercel) {
+  if (!loadSmtpConfiguration() || !process.env.AUTH_EMAIL_KEYS_JSON)
+    throw Error("Staging email configuration is incomplete.");
+  serverlessJobs(server, runServerlessJob);
+}
 providerWebhookRoutes(server);
 advertWebhookRoutes(server);
 advertRefundWebhookRoutes(server);
@@ -114,14 +123,18 @@ server.get("/api/health", async (_req, res) => {
   await pool.query("select 1");
   res.json({
     status: "ok",
-    environment: "local",
-    payments: "simulated",
-    email: "local-capture",
+    environment: isVercel ? "staging" : "local",
+    payments: isVercel ? "stripe_test" : "simulated",
+    email: isVercel ? "restricted-smtp" : "local-capture",
     realtime: live?.status() ?? { ready: false, connections: 0, pending: 0 },
     workers: {
       mode: workerMode,
       observation:
-        workerMode === "embedded" ? workers.snapshot() : "external-unobserved",
+        workerMode === "embedded"
+          ? workers.snapshot()
+          : isVercel
+            ? "queue"
+            : "external-unobserved",
     },
   });
 });
@@ -241,7 +254,10 @@ server.use(
         error:
           "This record changed or the practitioner is already booked. Refresh and try again.",
       });
-    console.error("Request failed", { code: err.code, message: err.message });
+    console.error("Request failed", {
+      code: err.code,
+      ...(isVercel ? {} : { message: err.message }),
+    });
     res.status(500).json({ error: "Something went wrong. Please try again." });
   },
 );
@@ -252,20 +268,25 @@ const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
 });
 live = createConversationLiveRuntime(app.getHttpServer(), liveStore);
 await live.start();
-await app.listen(4100, "127.0.0.1");
-console.log("Pitchside API http://127.0.0.1:4100 (local only)");
-if (workerMode === "embedded") workers.start({ keepAlive: false });
-const shutdown = createRuntimeShutdown({
-  stopWorkers: () => workers.stop(),
-  closeIngress: async () => {
-    await live?.stop();
-    await app.close();
-  },
-  closeResources: () => pool.end(),
-  report: (reason) => console.error("Runtime shutdown incomplete", { reason }),
-});
-const close = () => {
-  void shutdown().then((ok) => process.exit(ok ? 0 : 1));
-};
-process.on("SIGINT", close);
-process.on("SIGTERM", close);
+if (isVercel) {
+  await app.listen(Number(process.env.PORT || 3000));
+} else {
+  await app.listen(4100, "127.0.0.1");
+  console.log("Pitchside API http://127.0.0.1:4100 (local only)");
+  if (workerMode === "embedded") workers.start({ keepAlive: false });
+  const shutdown = createRuntimeShutdown({
+    stopWorkers: () => workers.stop(),
+    closeIngress: async () => {
+      await live?.stop();
+      await app.close();
+    },
+    closeResources: () => pool.end(),
+    report: (reason) =>
+      console.error("Runtime shutdown incomplete", { reason }),
+  });
+  const close = () => {
+    void shutdown().then((ok) => process.exit(ok ? 0 : 1));
+  };
+  process.on("SIGINT", close);
+  process.on("SIGTERM", close);
+}

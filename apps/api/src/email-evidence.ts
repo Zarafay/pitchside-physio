@@ -42,14 +42,10 @@ export async function findLocalCapture(
 ): Promise<CaptureEvidence> {
   if (snapshot.email_provider && snapshot.email_provider !== "mailpit")
     return { outcome: "unavailable" };
+  if (process.env.APP_ENV !== "local") return { outcome: "unavailable" };
   const config = JSON.parse(fs.readFileSync("supabase/config.jsonc", "utf8"));
   const port = config.local_smtp.port;
-  if (
-    process.env.APP_ENV !== "local" ||
-    !Number.isInteger(port) ||
-    port < 1 ||
-    port > 65535
-  )
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
     return { outcome: "unavailable" };
   const origin = `http://127.0.0.1:${port}`;
   // One deadline for the entire lookup, including response body consumption.

@@ -3,6 +3,7 @@ import type pg from "pg";
 export async function assertProjectDatabase(
   client: pg.ClientBase,
   bootstrap = false,
+  identity = "pitchside-physio-local-v1",
 ) {
   const table = (
     await client.query("select to_regclass('private.runtime_identity') as id")
@@ -11,7 +12,7 @@ export async function assertProjectDatabase(
     const marker = await client.query(
       "select project_key from private.runtime_identity where singleton",
     );
-    if (marker.rows[0]?.project_key === "pitchside-physio-local-v1") return;
+    if (marker.rows[0]?.project_key === identity) return;
   } else if (bootstrap) {
     // Explicit migration runs can initialise an empty DB or upgrade this
     // project's earlier schema. Never adopt an unrelated populated schema.

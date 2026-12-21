@@ -1291,14 +1291,14 @@ export async function deliverClaimedEmail(
     }
     const href = webLink(d.href);
     const messageId = `${d.id}.${claimed.claim_token}@local.pitchsidephysio.test`;
-    const text = `${d.title}\n\n${d.body}\n\n${href}\n\nLocal development message. No live booking or payment.`;
+    const text = `${d.title}\n\n${d.body}\n\n${href}\n\n${process.env.VERCEL === "1" ? "Staging" : "Local development"} message. No live booking or payment.`;
     const mail: SendMailOptions = {
       from: mailSender(),
       to: d.email,
       subject: d.title,
       messageId: `<${messageId}>`,
       text,
-      html: `<div style="background:#f2f5f3;padding:32px;font-family:Arial,sans-serif"><div style="max-width:560px;margin:auto;background:white;border-radius:14px;padding:32px"><strong style="color:#176c47;font-size:22px">PITCHSIDE PHYSIO</strong><h1 style="font-size:24px">${escape(d.title)}</h1><p style="white-space:pre-line">${escape(d.body)}</p><a style="display:inline-block;background:#176c47;color:white;padding:14px 22px;border-radius:7px;text-decoration:none" href="${escape(href)}">${escape(d.link_label || "Open your dashboard")}</a><hr style="border:0;border-top:1px solid #ddd;margin-top:32px"><small>Local development message. No live booking or payment.<br>Pitchside Physio · ${mailAddress()}</small></div></div>`,
+      html: `<div style="background:#f2f5f3;padding:32px;font-family:Arial,sans-serif"><div style="max-width:560px;margin:auto;background:white;border-radius:14px;padding:32px"><strong style="color:#176c47;font-size:22px">PITCHSIDE PHYSIO</strong><h1 style="font-size:24px">${escape(d.title)}</h1><p style="white-space:pre-line">${escape(d.body)}</p><a style="display:inline-block;background:#176c47;color:white;padding:14px 22px;border-radius:7px;text-decoration:none" href="${escape(href)}">${escape(d.link_label || "Open your dashboard")}</a><hr style="border:0;border-top:1px solid #ddd;margin-top:32px"><small>${process.env.VERCEL === "1" ? "Staging" : "Local development"} message. No live booking or payment.<br>Pitchside Physio · ${mailAddress()}</small></div></div>`,
     };
     const owned = await transaction(async (db) => {
       if (!capturedDestination) {

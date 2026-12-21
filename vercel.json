@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "fluid": true,
+  "services": {
+    "web": {
+      "root": "apps/web",
+      "framework": "nextjs",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "api",
+          "format": "url",
+          "env": "PITCHSIDE_INTERNAL_URL"
+        }
+      ],
+      "functions": {
+        "app/internal/work/route.ts": {
+          "maxDuration": 300,
+          "experimentalTriggers": [
+            { "type": "queue/v2beta", "topic": "pitchside-work" }
+          ]
+        }
+      }
+    },
+    "api": {
+      "root": "apps/api",
+      "framework": "nestjs",
+      "entrypoint": "src/main.ts",
+      "functions": {
+        "src/main.ts": { "maxDuration": 240, "includeFiles": "src/maps/**" }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": { "service": "api" } },
+    { "source": "/:path*", "destination": { "service": "web" } }
+  ],
+  "crons": [{ "path": "/api/cron/recover", "schedule": "15 3 * * *" }]
+}

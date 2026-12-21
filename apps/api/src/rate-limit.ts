@@ -1,3 +1,4 @@
+import { requestAddress } from "./runtime-config.ts";
 import { createHmac } from "node:crypto";
 import type { RequestHandler } from "express";
 import type { DB } from "./db.ts";
@@ -184,7 +185,7 @@ export function persistentRateLimiter(
           ? "auth"
           : "api";
       scope = `ip:${category}:v1`;
-      subject = req.ip || req.socket.remoteAddress || "unknown";
+      subject = requestAddress(req);
       capacity = category === "api" ? 300 : 30;
     }
     try {

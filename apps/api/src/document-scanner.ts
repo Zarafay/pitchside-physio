@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { isVercel, httpsOrigin } from "./runtime-config.ts";
 import net from "node:net";
 
 export type ScanResult = { status: "clean" | "blocked"; engine: string };
@@ -65,14 +67,68 @@ export function validateEngine(engine: string, now = Date.now()) {
   return engine;
 }
 export async function scanDocument(bytes: Buffer): Promise<ScanResult> {
-  if (process.env.APP_ENV !== "local")
-    throw new ScanError("scanner_environment_disabled");
   if (!bytes.length || bytes.length > 10485760)
     throw new ScanError("document_size_invalid");
+  if (isVercel && process.env.APP_ENV === "staging")
+    return scanViaGateway(bytes, process.env);
+  if (process.env.APP_ENV !== "local")
+    throw new ScanError("scanner_environment_disabled");
   const engine = validateEngine(await command("VERSION"));
   const reply = await command("INSTREAM", bytes);
   if (reply === "stream: OK") return { status: "clean", engine };
   if (/^stream: [^\r\n]+ FOUND$/.test(reply))
     return { status: "blocked", engine };
   throw new ScanError("scanner_rejected_stream");
+}
+
+// Only an explicitly provisioned, trusted gateway may receive private files.
+// A verdict binds the exact submitted bytes to a current ClamAV version.
+export async function scanViaGateway(
+  bytes: Buffer,
+  env: Record<string, string | undefined>,
+  request = fetch,
+): Promise<ScanResult> {
+  if (
+    !env.SCANNER_ORIGIN ||
+    !env.SCANNER_TOKEN ||
+    env.SCANNER_TOKEN.length < 32
+  )
+    throw new ScanError("scanner_environment_disabled");
+  try {
+    const url = httpsOrigin(env.SCANNER_ORIGIN) + "/scan";
+    const result = await request(url, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        "Content-Type": "application/octet-stream",
+        Authorization: "Bearer " + env.SCANNER_TOKEN,
+      },
+      body: new Uint8Array(bytes),
+    });
+    if (result.status !== 200 || !result.body)
+      throw new ScanError("scanner_unavailable");
+    const reader = result.body.getReader();
+    let data = Buffer.alloc(0);
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (data.length + value.byteLength > 2048) {
+        await reader.cancel();
+        throw new ScanError("scanner_invalid_reply");
+      }
+      data = Buffer.concat([data, value]);
+    }
+    const value = JSON.parse(data.toString("utf8"));
+    if (
+      !["clean", "blocked"].includes(value.status) ||
+      value.sha256 !== createHash("sha256").update(bytes).digest("hex") ||
+      typeof value.engine !== "string"
+    )
+      throw new ScanError("scanner_invalid_reply");
+    return { status: value.status, engine: validateEngine(value.engine) };
+  } catch (error) {
+    if (error instanceof ScanError) throw error;
+    throw new ScanError("scanner_unavailable");
+  }
 }

@@ -1,0 +1,17 @@
+.env*
+**/.env*
+.local/
+tmp/
+.git/
+**/node_modules/
+**/.next/
+**/.expo/
+**/*.tsbuildinfo
+**/*.log
+apps/mobile/android/
+apps/mobile/ios/
+supabase/.temp/
+supabase/.branches/
+output/implementation/
+output/design/
+output/design-qa/

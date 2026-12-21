@@ -1,3 +1,4 @@
+import { requestAddress } from "./runtime-config.ts";
 import type { Express } from "express";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -137,7 +138,7 @@ export function publicContactRoutes(app: Express) {
       .json(
         await submitContact(
           req.body,
-          req.ip || req.socket.remoteAddress || "unknown",
+          requestAddress(req),
         ),
       );
   });

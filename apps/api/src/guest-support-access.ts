@@ -1,3 +1,4 @@
+import { requestAddress } from "./runtime-config.ts";
 import {
   guestSecretInput as secret,
   guestSessionInput,
@@ -264,7 +265,7 @@ export async function closeGuestAccess(input: unknown) {
   return { closed: true };
 }
 export function guestSupportRoutes(app: Express) {
-  const ip = (req: any) => req.ip || req.socket.remoteAddress || "unknown";
+  const ip = (req: any) => requestAddress(req);
   app.post("/api/v1/guest-support/challenge", async (req, res) =>
     res.json(await requestGuestChallenge(req.body, ip(req))),
   );

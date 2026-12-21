@@ -110,7 +110,7 @@ function mailFor(p: z.infer<typeof payloadSchema>): SendMailOptions {
     subject: titles[p.action],
     messageId: `<auth.${p.delivery_id}@local.pitchsidephysio.test>`,
     text: `${titles[p.action]}\n\n${body}\n\n${p.token}\n\n${notice}\n\n${link}`,
-    html: `<div style="background:#f2f5f3;padding:32px;font-family:Arial,sans-serif"><div style="max-width:520px;margin:auto;background:white;padding:32px;border-radius:14px"><strong>PITCHSIDE PHYSIO</strong><h1>${escape(titles[p.action])}</h1><p>${escape(body)}</p><p style="font-size:32px;letter-spacing:6px;font-weight:bold" ${attribute}>${p.token}</p><p>${notice}</p><p><a href="${escape(link)}">Open Pitchside Physio</a></p><small>Local development email · ${mailAddress()}</small></div></div>`,
+    html: `<div style="background:#f2f5f3;padding:32px;font-family:Arial,sans-serif"><div style="max-width:520px;margin:auto;background:white;padding:32px;border-radius:14px"><strong>PITCHSIDE PHYSIO</strong><h1>${escape(titles[p.action])}</h1><p>${escape(body)}</p><p style="font-size:32px;letter-spacing:6px;font-weight:bold" ${attribute}>${p.token}</p><p>${notice}</p><p><a href="${escape(link)}">Open Pitchside Physio</a></p><small>${process.env.VERCEL === "1" ? "Staging" : "Local development"} email · ${mailAddress()}</small></div></div>`,
   };
 }
 

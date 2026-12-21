@@ -4,6 +4,8 @@ A local implementation of the Pitchside Physio cover marketplace. The web applic
 
 See [Hosting and email](docs/hosting-and-email.md) for the build configuration, runtime dependencies and email options. Never copy a developer environment file into a hosted build.
 
+For the isolated serverless deployment, see [Vercel staging](docs/vercel-staging.md).
+
 ## Open locally
 
 - Web: http://localhost:3008

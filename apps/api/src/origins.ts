@@ -26,7 +26,9 @@ export function resolveOrigins(mode?: string, configured?: string) {
 
 // The API and worker import modules before the local DB loads dotenv.
 export const origins = () =>
-  resolveOrigins(process.env.APP_ENV, process.env.WEB_ORIGIN);
+  process.env.VERCEL === "1" && process.env.APP_ENV === "staging"
+    ? resolveOrigins("production", process.env.APP_URL)
+    : resolveOrigins(process.env.APP_ENV, process.env.WEB_ORIGIN);
 
 export function webLink(path: string) {
   if (!/^\/(?![\\/])/.test(path) || /[\x00-\x20\\]/.test(path))

@@ -16,9 +16,9 @@ const assets = new Map([
 ]);
 // Public, fixed assets only. No account/session data enters the map document.
 export function mapRoutes(app: Express) {
-  app.get("/api/v1/maps/:asset", (req, res, next) => {
+  app.get("/api/v1/maps/:asset", (req, res) => {
     const file = assets.get(req.params.asset);
-    if (!file) return next();
+    if (!file) return res.sendStatus(404);
     res.removeHeader("X-Frame-Options");
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");

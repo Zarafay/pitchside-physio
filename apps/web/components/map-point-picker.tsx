@@ -22,7 +22,7 @@ export function MapPointPicker({
 }) {
   const [open, setOpen] = useState(false),
     frame = useRef<HTMLIFrameElement>(null);
-  const origin = process.env.PITCHSIDE_MAP_ORIGIN!;
+  const origin = process.env.PITCHSIDE_MAP_ORIGIN || (typeof window === "undefined" ? "" : window.location.origin);
   useEffect(() => {
     const receive = (e: MessageEvent) => {
       if (

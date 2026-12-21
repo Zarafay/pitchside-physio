@@ -1,3 +1,4 @@
+import { appOrigin } from "../runtime-config.ts";
 import Stripe from "stripe";
 import { z } from "zod";
 import { ensure } from "../db.ts";
@@ -70,8 +71,8 @@ export class StripeConnectProvider implements ConnectProvider {
     return this.client.accountLinks.create({
       account: id,
       type: "account_onboarding",
-      return_url: "http://localhost:3008/payout-settings?return=1",
-      refresh_url: "http://localhost:3008/payout-settings?refresh=1",
+      return_url: `${appOrigin}/payout-settings?return=1`,
+      refresh_url: `${appOrigin}/payout-settings?refresh=1`,
     });
   }
 }

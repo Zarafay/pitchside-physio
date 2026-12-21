@@ -1,3 +1,4 @@
+import { requestAddress } from "./runtime-config.ts";
 import { auditStaffRead } from "./staff-read-audit.ts";
 import { guestSessionInput } from "./guest-support-input.ts";
 import { createHash, randomUUID } from "node:crypto";
@@ -254,7 +255,7 @@ export function guestMessageRoutes(app: Express) {
     res.json(
       await replyAsGuest(
         req.body,
-        req.ip || req.socket.remoteAddress || "unknown",
+        requestAddress(req),
       ),
     ),
   );
