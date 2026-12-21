@@ -4,6 +4,7 @@ import { z } from "zod";
 import { activeSession, admin, user, type User } from "./auth.ts";
 import {
   pool,
+  sessionPool,
   one,
   rows,
   transaction,
@@ -165,7 +166,7 @@ export async function uploadCaseFile(
       replayed: true,
     };
   const f = prepared.file,
-    guard = await pool.connect();
+    guard = await sessionPool.connect();
   try {
     // This session lock spans bounded storage IO. Expiry maintenance uses try-lock
     // on the same key and cannot remove a known live upload.
@@ -233,7 +234,7 @@ export async function uploadCaseFile(
         [f.id],
       );
     } finally {
-      guard.release();
+      guard.release(true);
     }
   }
 }

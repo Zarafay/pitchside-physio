@@ -1,4 +1,5 @@
 import { isVercel, stagingRuntime } from "./runtime-config.ts";
+import { attachDatabasePool } from "@vercel/functions";
 import dotenv from "dotenv";
 import pg from "pg";
 import fs from "node:fs";
@@ -55,8 +56,7 @@ if (!staging) {
 const migrationBootstrap = /[\\/]scripts[\\/]migrate\.ts$/.test(
   process.argv[1] || "",
 );
-export const pool = new pg.Pool({
-  connectionString: url,
+const options: pg.PoolConfig = {
   application_name: adminContext
     ? "pitchside-admin-tools"
     : "pitchside-runtime",
@@ -84,7 +84,24 @@ export const pool = new pg.Pool({
     );
     if (!adminContext) await assertRuntimeRole(client);
   },
+};
+// Only LISTEN and session locks need a dedicated database connection.
+// Supavisor multiplexes ordinary queries and transactions on port 6543.
+const transactionUrl = new URL(url);
+if (staging) transactionUrl.port = "6543";
+export const pool = new pg.Pool({
+  ...options, connectionString: staging ? transactionUrl.href : url,
 });
+export const sessionPool = staging
+  ? new pg.Pool({ ...options, connectionString: url, max: 3 })
+  : pool;
+if (staging) {
+  attachDatabasePool(pool);
+  attachDatabasePool(sessionPool);
+  sessionPool.on("error", (error: any) =>
+    console.error("Session connection closed", { code: error.code }),
+  );
+}
 // A local database restart can close idle pool connections. Let pg evict
 // them; an unhandled EventEmitter error otherwise terminates the API.
 pool.on("error", (error: any) => {

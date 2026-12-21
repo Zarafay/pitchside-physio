@@ -1,4 +1,4 @@
-import { requestAddress } from "./runtime-config.ts";
+import { requestAddress, isVercel } from "./runtime-config.ts";
 import type { Express } from "express";
 import type { Server, IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
@@ -6,7 +6,7 @@ import type pg from "pg";
 import { WebSocketServer, WebSocket } from "ws";
 import { z } from "zod";
 import { user } from "./auth.ts";
-import { ensure, pool } from "./db.ts";
+import { ensure, sessionPool } from "./db.ts";
 import { conversationOrigin } from "./origins.ts";
 import { createConversationLiveStore } from "./conversation-live-store.ts";
 import { createConversationChannel } from "./conversation-live-channel.ts";
@@ -46,7 +46,7 @@ export function conversationLiveRoutes(app: Express, store: Store) {
 export function createConversationLiveRuntime(
   http: Server,
   store: Store,
-  database: pg.Pool = pool,
+  database: pg.Pool = sessionPool,
 ) {
   const sockets = new Map<
     WebSocket,
@@ -73,7 +73,7 @@ export function createConversationLiveRuntime(
     for (const item of sockets.values()) item.channel.stop(1013);
   };
   function scheduleReconnect() {
-    if (stopped || reconnect) return;
+    if (stopped || reconnect || isVercel) return;
     reconnect = setTimeout(
       () => {
         reconnect = undefined;
@@ -102,7 +102,7 @@ export function createConversationLiveRuntime(
         }
         healthy = false;
         db.release(true);
-        closeAll();
+        if (!isVercel || [...sockets.values()].some((item) => item.binding)) closeAll();
         scheduleReconnect();
       };
       const notify = (event: pg.Notification) => {
@@ -159,6 +159,12 @@ export function createConversationLiveRuntime(
       connecting = false;
     }
   }
+  // Share one listener between authenticated sockets. Idle functions hold none.
+  let opening: Promise<void> | undefined;
+  function releaseIdle() {
+    if (isVercel && ![...sockets.values()].some((item) => item.binding))
+      releaseListener?.();
+  }
   function reject(socket: Duplex, status: number) {
     if (socket.destroyed) return;
     socket.end(
@@ -180,7 +186,7 @@ export function createConversationLiveRuntime(
       reject(socket, 403);
       return;
     }
-    if (stopped || !healthy || sockets.size + pending >= 256) {
+    if (stopped || (!isVercel && !healthy) || sockets.size + pending >= 256) {
       reject(socket, 503);
       return;
     }
@@ -193,7 +199,7 @@ export function createConversationLiveRuntime(
           requestAddress(request),
           origin,
         );
-        if (stopped || !healthy || socket.destroyed) {
+        if (stopped || (!isVercel && !healthy) || socket.destroyed) {
           await store.release(reservation);
           return;
         }
@@ -223,7 +229,13 @@ export function createConversationLiveRuntime(
             access: {
               redeem: async (ticket) => {
                 item.binding = await store.redeem(lease, ticket);
-                return !!item.binding;
+                if (!item.binding || stopped || !sockets.has(ws)) return false;
+                if (isVercel && !healthy) {
+                  opening ??= connect().finally(() => { opening = undefined; });
+                  await opening;
+                  releaseIdle();
+                }
+                return healthy;
               },
               withAccess: (enqueue) =>
                 store.withAccess(lease, () => {
@@ -241,6 +253,7 @@ export function createConversationLiveRuntime(
           ws.on("error", () => item.channel.stop(1013));
           ws.on("close", () => {
             sockets.delete(ws);
+            releaseIdle();
             item.channel.stop();
           });
         });
@@ -267,11 +280,14 @@ export function createConversationLiveRuntime(
   return {
     async start() {
       http.on("upgrade", upgrade);
-      await connect();
-      maintain();
+      if (!isVercel) {
+        await connect();
+        maintain();
+      }
     },
     status: () => ({
-      ready: healthy && !stopped,
+      ready: !stopped && (healthy || (isVercel && sockets.size === 0)),
+      ...(isVercel ? { listening: healthy } : {}),
       connections: sockets.size,
       pending,
     }),

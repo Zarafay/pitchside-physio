@@ -1,3 +1,4 @@
+import { createConversationLiveStore } from "./conversation-live-store.ts";
 import { processStagingGuestEmail } from "./staging-email.ts";
 import { purgeEmailChangeAddresses } from "./email-change-notice.ts";
 import {
@@ -10,7 +11,7 @@ import { monitorEmailCapacity } from "./email-capacity-monitor.ts";
 import { monitorBankPayoutChecks } from "./payments/bank-payout-health.ts";
 import { monitorBackupVerifications } from "./backup-verification.ts";
 import { syncProfileMedia } from "./staging-media.ts";
-import { pool, requireRuntimeDatabaseContext } from "./db.ts";
+import { pool, sessionPool, requireRuntimeDatabaseContext } from "./db.ts";
 import { processEvents } from "./events.ts";
 import {
   processConfiguredSmtpAuthEmail,
@@ -57,7 +58,7 @@ export async function runServerlessJob(job: Job) {
   }
   const tasks = new Map(localWorkerTasks().map((t) => [t.name, t]));
   // Keep sessions pinned only for scheduled groups. SMTP and event claims use SKIP LOCKED.
-  const db = await pool.connect();
+  const db = await sessionPool.connect();
   let locked = false;
   const key = "pitchside:serverless:" + job;
   try {
@@ -74,6 +75,7 @@ export async function runServerlessJob(job: Job) {
         ? [() => syncProfileMedia(pool)]
         : job === "maintenance"
           ? [
+              () => createConversationLiveStore().prune(),
               purgeEmailChangeAddresses,
               monitorNotificationQueues,
               monitorAuthEmail,
@@ -115,7 +117,7 @@ export async function runServerlessJob(job: Job) {
           key,
         ]);
     } finally {
-      db.release(locked);
+      db.release(true);
     }
   }
 }

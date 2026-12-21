@@ -53,7 +53,7 @@ export function stagingRuntime(env: Environment) {
   } catch {
     throw Error("Invalid staging DATABASE_URL.");
   }
-  // LISTEN and pg_advisory_lock require session affinity. Do not use port 6543.
+  // LISTEN and pg_advisory_lock require session affinity. Derive the query pool separately.
   if (
     db.protocol !== "postgresql:" ||
     db.username !== "pitchside_api." + ref ||
