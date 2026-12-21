@@ -11,8 +11,7 @@ import { loadSmtpConfiguration } from "./smtp-configuration.ts";
 import { EmailTransportError } from "./email-transport.ts";
 import { isVercel } from "./runtime-config.ts";
 
-// Guest delivery uses its own proof and lease checks. The same staging
-// recipient allowlist applies at the SMTP boundary. Never redirect a code.
+// Guest delivery rechecks lease, proof, expiry and suppression before sending.
 export async function processStagingGuestEmail() {
   if (!isVercel || process.env.APP_ENV !== "staging")
     throw Error("Staging required");
@@ -29,11 +28,10 @@ export async function processStagingGuestEmail() {
       await deliver(claim, async (mail) => {
         if (
           typeof mail.to !== "string" ||
-          !config.recipients.includes(mail.to.toLowerCase()) ||
           typeof mail.text !== "string"
         )
           throw new EmailTransportError("permanent");
-        const attempt = { deliveryId: claim.id, claimToken: claim.claim_token };
+        const attempt = { deliveryId: claim.id, claimToken: claim.claim_token, smtpPurpose: "guest" as const };
         const html =
           "<pre>" +
           mail.text

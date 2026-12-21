@@ -13,7 +13,7 @@ const configShape = z
     port: z.literal(465),
     user: z.email(),
     password: z.string().regex(/^[a-z]{16}$/i),
-    recipients: z.array(z.email()).min(1).max(20),
+    recipients: z.array(z.email()).max(20),
   })
   .strict();
 export type SmtpEmailConfiguration = z.infer<typeof configShape>;
@@ -72,16 +72,17 @@ export function createSmtpEmailTransport(
       if (!prepared.delete(attempt)) throw new EmailTransportError("permanent");
       const recipient =
         typeof mail.to === "string" ? mail.to.toLowerCase() : "";
-      // Only the Auth dispatcher sets this action, from a DB claim bound to
-      // the encrypted payload. Guest and notification senders stay restricted.
-      const publicAuth =
-        process.env.VERCEL === "1" &&
-        process.env.APP_ENV === "staging" &&
-        attempt.family === "auth" &&
-        (attempt.authAction === "signup" || attempt.authAction === "recovery");
+      // The server assigns the purpose. No HTTP request supplies a recipient
+      // or content directly to this transport.
+      const hosted = process.env.VERCEL === "1" && process.env.APP_ENV === "staging";
+      const routed = hosted && (
+        (attempt.family === "auth" &&
+          ["signup", "recovery", "email_change", "reauthentication"].includes(attempt.authAction ?? "")) ||
+        (!attempt.family && (attempt.smtpPurpose === "catalog" || attempt.smtpPurpose === "guest"))
+      );
       if (
         !z.email().max(320).safeParse(recipient).success ||
-        (!publicAuth && !allowed.has(recipient)) ||
+        (hosted ? !routed : !allowed.has(recipient)) ||
         mail.from !== sender ||
         mail.cc ||
         mail.bcc ||

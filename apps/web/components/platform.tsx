@@ -4567,8 +4567,7 @@ function Organisation() {
                 <p>
                   Invite an existing or new teammate by email. They must verify
                   that email and accept before gaining access. Invitations
-                  expire after seven days; local emails appear in the
-                  development inbox.
+                  expire after seven days.
                 </p>
                 <div className="form-grid">
                   <Field label="Email address">
@@ -4594,7 +4593,7 @@ function Organisation() {
                   </Field>
                 </div>
                 <Button disabled={busy} type="submit">
-                  Send local invitation
+                  Send invitation
                 </Button>
               </form>
             )}
@@ -4720,8 +4719,10 @@ function Preferences() {
         ))}
         <p className="notice">
           Essential booking, payment, security and verification updates remain
-          enabled. Push is not connected in this local workspace. Email is
-          captured locally.
+          enabled. Push notifications are unavailable.{" "}
+          {process.env.NEXT_PUBLIC_PITCHSIDE_HOSTED === "1"
+            ? "Emails go to your account address."
+            : "Email is captured locally."}
         </p>
         <Button
           onClick={async () => {

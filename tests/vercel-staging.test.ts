@@ -102,7 +102,7 @@ it("ignores forwarded addresses on local requests", () => {
   request.headers["x-vercel-forwarded-for"] = "1.2.3.4, 5.6.7.8";
   expect(requestAddress(request, true)).toBe("unknown");
 });
-it("keeps SMTP staging explicitly allowlisted and pinned to Gmail TLS", () => {
+it("reserves fixed addresses for local SMTP and pins hosted mail to Gmail TLS", () => {
   const config = {
     SMTP_HOST: "smtp.gmail.com",
     SMTP_PORT: "465",
@@ -110,15 +110,14 @@ it("keeps SMTP staging explicitly allowlisted and pinned to Gmail TLS", () => {
     SMTP_APP_PASSWORD: "abcd efgh ijkl mnop",
     SMTP_ALLOWED_RECIPIENTS: "TEST@example.org",
   };
-  expect(parseSmtpSettings(config, true)?.recipients).toEqual([
-    "test@example.org",
-  ]);
+  expect(parseSmtpSettings(config)?.recipients).toEqual(["test@example.org"]);
+  expect(parseSmtpSettings(config, true)?.recipients).toEqual([]);
+  expect(parseSmtpSettings({ ...config, SMTP_ALLOWED_RECIPIENTS: undefined }, true)?.recipients).toEqual([]);
+  expect(() => parseSmtpSettings({ ...config, SMTP_ALLOWED_RECIPIENTS: "*" })).toThrow();
   for (const patch of [
-    { SMTP_ALLOWED_RECIPIENTS: "" },
     { SMTP_HOST: "localhost" },
     { SMTP_PORT: "25" },
     { SMTP_APP_PASSWORD: "abc" },
-    { SMTP_ALLOWED_RECIPIENTS: "*" },
   ])
     expect(() => parseSmtpSettings({ ...config, ...patch }, true)).toThrow();
 });

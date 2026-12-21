@@ -1,3 +1,4 @@
+import { scheduleNextReminder, wakePendingMail } from "./notification-wakeups.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { createConversationLiveStore } from "./conversation-live-store.ts";
 import { processStagingGuestEmail } from "./staging-email.ts";
@@ -25,11 +26,11 @@ import type { Job } from "./serverless-jobs.ts";
 // Never invoke the local supervisor, Mailpit, ClamAV socket or simulated payments.
 const groups = {
   media: ["case-file-cleanup", "document-scans", "case-file-scans"],
+  reminders: ["scheduling"],
   maintenance: [
     "rate-maintenance",
     "closure-maintenance",
     "account-closures",
-    "scheduling",
     "badge-rules",
   ],
   payments: [
@@ -59,6 +60,15 @@ async function workerSession() {
 
 export async function runServerlessJob(job: Job) {
   requireRuntimeDatabaseContext();
+  if (job === "reminders") await scheduleNextReminder();
+  try {
+    await runGroup(job);
+  } finally {
+    await wakePendingMail(pool, job);
+  }
+}
+
+async function runGroup(job: Job) {
   if (job === "guest") return processStagingGuestEmail();
   if (job === "auth") {
     await pool.query("select private.maintain_auth_email()");

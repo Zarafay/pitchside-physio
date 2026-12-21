@@ -6,6 +6,7 @@ import { waitUntil } from "@vercel/functions";
 export const jobs = [
   "auth",
   "events",
+  "reminders",
   "payments",
   "maintenance",
   "media",

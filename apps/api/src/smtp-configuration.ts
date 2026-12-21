@@ -25,8 +25,6 @@ export function parseSmtpSettings(
   c: Record<string, string | undefined>,
   hosted = false,
 ): SmtpEmailConfiguration | null {
-  if (hosted && !c.SMTP_ALLOWED_RECIPIENTS?.trim())
-    throw Error("Staging SMTP requires a recipient allowlist.");
   if (
     c.SMTP_HOST !== "smtp.gmail.com" ||
     c.SMTP_PORT !== "465" ||
@@ -37,7 +35,8 @@ export function parseSmtpSettings(
   if (!password) return null;
   if (!/^[a-z]{16}$/i.test(password))
     throw Error("Invalid SMTP app credential configuration.");
-  const recipients = z
+  // Only local SMTP uses a fixed recipient list. Hosted workers require a typed delivery.
+  const recipients = hosted ? [] : z
     .array(z.email())
     .min(1)
     .max(20)

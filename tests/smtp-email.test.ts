@@ -105,7 +105,7 @@ it("does not equate an uncertain recipient response with acceptance", async () =
   });
 });
 
-it.each(["signup", "recovery"])("admits a new %s address only for hosted Auth", async (authAction) => {
+it.each(["signup", "recovery", "email_change", "reauthentication"])("admits a new %s address only for hosted Auth", async (authAction) => {
   vi.stubEnv("VERCEL", "1");
   vi.stubEnv("APP_ENV", "staging");
   try {
@@ -123,7 +123,6 @@ it.each(["signup", "recovery"])("admits a new %s address only for hosted Auth", 
 
 it.each([
   ["1", "invite", "new@example.test"],
-  ["1", "email_change", "new@example.test"],
   ["1", "signup", "a@example.test,b@example.test"],
   ["0", "signup", "new@example.test"],
   ["1", "", "new@example.test"],
@@ -136,6 +135,24 @@ it.each([
     await f.transport.prepare!(attempt);
     await expect(f.transport.send({ ...f.mail, to }, attempt)).rejects.toMatchObject({ outcome: "permanent" });
     expect(f.smtp.sendMail).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it.each(["catalog", "guest"] as const)("delivers an approved hosted %s job to its own address", async (smtpPurpose) => {
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("APP_ENV", "staging");
+  try {
+    const f = fixture();
+    const attempt = { ...f.attempt, smtpPurpose };
+    const to = "new-recipient@example.test";
+    f.smtp.sendMail.mockResolvedValue({messageId:"test-only",accepted:[to],rejected:[]});
+    await f.transport.prepare!(attempt);
+    await f.transport.send({...f.mail,to},attempt);
+    expect(f.smtp.sendMail).toHaveBeenCalledWith(expect.objectContaining({to}));
+    await expect(f.transport.send({...f.mail,to},attempt)).rejects.toMatchObject({outcome:"permanent"});
+    expect(f.smtp.sendMail).toHaveBeenCalledOnce();
   } finally {
     vi.unstubAllEnvs();
   }

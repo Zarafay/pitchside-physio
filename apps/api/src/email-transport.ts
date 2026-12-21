@@ -15,6 +15,7 @@ export type EmailAttempt = {
   claimToken: string;
   family?: "auth";
   authAction?: string;
+  smtpPurpose?: "catalog" | "guest";
 };
 export type EmailTransport = {
   kind: "mailpit" | "ses" | "smtp";

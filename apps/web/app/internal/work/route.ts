@@ -8,6 +8,7 @@ const consume = handleCallback(
     if (
       kind !== "auth" &&
       kind !== "events" &&
+      kind !== "reminders" &&
       kind !== "maintenance" &&
       kind !== "media" &&
       kind !== "guest" &&

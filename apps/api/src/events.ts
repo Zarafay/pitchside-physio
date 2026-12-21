@@ -1169,7 +1169,11 @@ export async function deliverClaimedEmail(
     typeof sender === "function"
       ? { kind: "mailpit", scope: "local", send: sender }
       : sender;
-  const attempt = { deliveryId: claimed.id, claimToken: claimed.claim_token };
+  const attempt = {
+    deliveryId: claimed.id,
+    claimToken: claimed.claim_token,
+    ...(transport.kind === "smtp" ? { smtpPurpose: "catalog" as const } : {}),
+  };
   let sendStarted = false;
   try {
     const current = await one(
@@ -1333,11 +1337,11 @@ export async function deliverClaimedEmail(
           return { notice_expired: true };
       }
       if (transport.kind === "smtp") {
-        const route = await one(
-          db,
-          "select private.current_smtp_route($1,$2,$3,$4) allowed",
-          [d.notification_id, d.user_id, d.email, transport.scope],
-        );
+        const route = process.env.VERCEL === "1"
+          ? await one(db, "select private.catalog_smtp_allowed($1,$2,$3) allowed",
+              [claimed.id, claimed.claim_token, transport.scope])
+          : await one(db, "select private.current_smtp_route($1,$2,$3,$4) allowed",
+              [d.notification_id, d.user_id, d.email, transport.scope]);
         if (!route?.allowed) return { recipient_unavailable: true };
       }
       if (transport.kind === "ses") {
