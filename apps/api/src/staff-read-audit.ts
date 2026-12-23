@@ -1,3 +1,8 @@
+import {
+  administratorSession,
+  departmentSession,
+  liveWorkspaceSession,
+} from "./workspace-session.ts";
 import type { AdminQueue } from "@pitchside/contracts/admin-queues";
 import { ensure, one, transaction } from "./db.ts";
 import type { User } from "./auth.ts";
@@ -58,7 +63,14 @@ export async function auditStaffRead(
   resourceId: string | null,
   permission: "admin" | "support" | "verification" | "finance",
 ) {
-  ensure(u.mfa_verified && sessionId, 403, "Staff verification required.");
+  ensure(
+    sessionId &&
+      (permission === "admin"
+        ? administratorSession(u)
+        : departmentSession(u, permission)),
+    403,
+    "Staff verification required.",
+  );
   await transaction(async (db) => {
     const p = await one(
       db,
@@ -70,13 +82,8 @@ export async function auditStaffRead(
       403,
       "Staff access changed.",
     );
-    const session = await one(
-      db,
-      "select * from private.active_auth_session($1,$2)",
-      [sessionId, u.id],
-    );
     ensure(
-      session?.aal === "aal2" && session.factor_status === "verified",
+      await liveWorkspaceSession(db, sessionId, u.id),
       403,
       "Staff verification required.",
     );

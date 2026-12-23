@@ -107,7 +107,7 @@ export function adminBulkRoutes(app: Express) {
         409,
         "This operation ID was already used for a different request. Start a new action.",
       );
-      // Even a cached operation result requires current MFA administrator access.
+      // Even a cached operation result requires current administrator access.
       // Status actions need exclusive profile locks; badge paths retain their
       // existing badge-before-profile order below.
       const statusAction = v.action === "suspend" || v.action === "restore";

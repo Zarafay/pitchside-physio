@@ -1,3 +1,4 @@
+import { administratorSession } from "./workspace-session.ts";
 import type { Express } from "express";
 import { z } from "zod";
 import { admin, user, type User } from "./auth.ts";
@@ -85,7 +86,7 @@ export async function caseEvidenceView(
   filePage = 1,
 ) {
   const { b, c } = await caseAccess(db, id, actor);
-  const staff = actor.is_admin === true && actor.mfa_verified === true;
+  const staff = administratorSession(actor);
   const requests = await rows(
     db,
     `select id,case_id,question,response,status,revision,due_at,created_at,responded_at,withdrawn_at,

@@ -48,7 +48,7 @@ export async function reviewAuthEmail(
     };
   } catch (e: any) {
     if (e.code === "42501")
-      ensure(false, 403, "Current MFA administrator access is required.");
+      ensure(false, 403, "Current administrator access is required.");
     if (e.code === "P0002") ensure(false, 404, "Auth email not found.");
     if (e.code === "23514")
       ensure(

@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { ensure, one, type DB } from "./db.ts";
 
 // Credential lock is acquired first by the caller. The profile lock serializes
@@ -28,13 +29,8 @@ export async function verificationActor(
     "Verification workspace permission required.",
   );
   if (sessionId) {
-    const session = await one(
-      db,
-      "select * from private.active_auth_session($1,$2)",
-      [sessionId, actor],
-    );
     ensure(
-      session?.aal === "aal2" && session.factor_status === "verified",
+      await liveWorkspaceSession(db, sessionId, actor),
       403,
       "Staff verification required.",
     );

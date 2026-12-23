@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "../workspace-session.ts";
 import { advertRefundRecoveryConfigured } from "./advert-refund-recovery.ts";
 import { advertRefundReviewConfigured } from "./advert-refund-review.ts";
 import { z } from "zod";
@@ -56,9 +57,9 @@ async function currentReader(db: DB, u: User) {
       [u.id],
     ));
   ensure(
-    !staff || (session.aal === "aal2" && session.factor_status === "verified"),
+    !staff || (await liveWorkspaceSession(db, u.auth_session_id, u.id)),
     403,
-    "Authenticator verification required.",
+    "Current workspace session required.",
   );
   return p;
 }

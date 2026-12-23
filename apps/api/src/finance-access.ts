@@ -1,3 +1,7 @@
+import {
+  departmentSession,
+  liveWorkspaceSession,
+} from "./workspace-session.ts";
 import { ensure, one, type DB } from "./db.ts";
 import type { User } from "./auth.ts";
 export const financeQueues = new Set([
@@ -33,23 +37,14 @@ export async function financeAuthority(
     "Current finance workspace access required.",
   );
   if (sessionId) {
-    const s = await one(
-      db,
-      "select * from private.active_auth_session($1,$2)",
-      [sessionId, actor],
-    );
     ensure(
-      s?.aal === "aal2" && s.factor_status === "verified",
+      await liveWorkspaceSession(db, sessionId, actor),
       403,
-      "Finance authenticator verification changed.",
+      "Finance session changed.",
     );
   }
 }
 export async function currentFinance(db: DB, u: User, lock = false) {
-  ensure(
-    (u.is_admin || u.staff_permissions?.includes("finance")) && u.mfa_verified,
-    403,
-    "Administrator authenticator verification required.",
-  );
+  ensure(departmentSession(u, "finance"), 403, "Finance access required.");
   await financeAuthority(db, u.id, u.auth_session_id, lock);
 }

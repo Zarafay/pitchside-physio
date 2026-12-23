@@ -1,3 +1,7 @@
+import {
+  administratorSession,
+  liveWorkspaceSession,
+} from "./workspace-session.ts";
 import type { Express } from "express";
 import { z } from "zod";
 import { admin, user, type User } from "./auth.ts";
@@ -33,17 +37,17 @@ async function currentActor(
     [u.id],
   );
   ensure(
-    p && (!administrator || (p.is_admin && u.is_admin && u.mfa_verified)),
+    p && (!administrator || (p.is_admin && administratorSession(u))),
     403,
     "Account access changed.",
   );
-  const s = await one(db, "select * from private.active_auth_session($1,$2)", [
-    session,
-    u.id,
-  ]);
   ensure(
-    s &&
-      (!administrator || (s.aal === "aal2" && s.factor_status === "verified")),
+    administrator
+      ? await liveWorkspaceSession(db, session, u.id)
+      : await one(db, "select 1 from private.active_auth_session($1,$2)", [
+          session,
+          u.id,
+        ]),
     403,
     "Your sign-in changed. Sign in again.",
   );

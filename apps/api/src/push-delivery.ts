@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { isOperationsAlert } from "./operations-alerts.ts";
 import {
   notificationWorkClassShape,
@@ -60,10 +61,17 @@ async function boundDevice(
     [d.session_id, userId],
   );
   if (!auth) return null;
-  const p = await one(db, "select is_admin from public.profiles where id=$1", [
-    userId,
-  ]);
-  if (p?.is_admin && (auth.aal !== "aal2" || auth.factor_status !== "verified"))
+  const p = await one(
+    db,
+    `select p.is_admin or exists(select 1 from private.staff_access a
+      where a.user_id=p.id and cardinality(a.permissions)>0) privileged
+      from public.profiles p where p.id=$1`,
+    [userId],
+  );
+  if (
+    !p ||
+    (p.privileged && !(await liveWorkspaceSession(db, d.session_id, userId)))
+  )
     return null;
   return d;
 }

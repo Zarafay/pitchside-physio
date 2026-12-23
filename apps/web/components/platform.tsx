@@ -47,6 +47,8 @@ import {
   isAdminSurface,
 } from "./admin-shell";
 import { PublicInformationPage } from "./public-information";
+import RouteLoading from "../app/loading";
+import { OpportunityFilter } from "./opportunity-filter";
 import { RouteFrame } from "./route-frame";
 import { CaseEvidence } from "./case-evidence";
 import { PaymentCancellation } from "./payment-cancellation";
@@ -271,9 +273,9 @@ function useApp() {
 }
 function Loading() {
   return (
-    <div className="empty">
-      <LoaderCircle className="spin" />
-      <p>Loading your workspace…</p>
+    <div className="empty" role="status">
+      <LoaderCircle className="spin" aria-hidden />
+      <p>Loading…</p>
     </div>
   );
 }
@@ -488,6 +490,7 @@ function Header() {
   const { me } = useApp(),
     [open, setOpen] = useState(false);
   const path = usePathname();
+  useEffect(() => setOpen(false), [path]);
   if (me?.is_admin && isAdminSurface(path)) return null;
   return (
     <>
@@ -495,6 +498,7 @@ function Header() {
         <div className="container header-inner">
           <Logo />
           <nav
+            id="main-navigation"
             className={open ? "nav open" : "nav"}
             aria-label="Main navigation"
           >
@@ -507,6 +511,15 @@ function Header() {
             <Link href="/how-it-works" onClick={() => setOpen(false)}>
               How it works
             </Link>
+            {!me && open && (
+              <Link
+                className="mobile-login"
+                href="/login"
+                onClick={() => setOpen(false)}
+              >
+                Log in
+              </Link>
+            )}
           </nav>
           <div className="header-actions">
             {me ? (
@@ -530,6 +543,8 @@ function Header() {
               className="icon-button mobile-menu"
               onClick={() => setOpen(!open)}
               aria-label="Toggle navigation"
+              aria-expanded={open}
+              aria-controls="main-navigation"
             >
               {open ? <X /> : <Menu />}
             </button>
@@ -657,22 +672,20 @@ function Home() {
               <strong>pitchside opportunity</strong>
             </span>
           </div>
-          <Field label="Sport">
-            <select value={sport} onChange={(e) => setSport(e.target.value)}>
-              <option value="">All sports</option>
-              {sports.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Location">
-            <select value={county} onChange={(e) => setCounty(e.target.value)}>
-              <option value="">Anywhere in Ireland</option>
-              {counties.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </Field>
+          <OpportunityFilter
+            label="Sport"
+            placeholder="All sports"
+            options={sports}
+            value={sport}
+            onChange={setSport}
+          />
+          <OpportunityFilter
+            label="Location"
+            placeholder="Anywhere in Ireland"
+            options={counties}
+            value={county}
+            onChange={setCounty}
+          />
           <Button type="submit">Explore opportunities</Button>
         </form>
       </div>
@@ -1290,7 +1303,26 @@ function Dashboard() {
       loading: notesLoading,
       reload: reloadNotes,
     } = useData("/v1/notifications");
-  if (jobsLoading || bookingsLoading || notesLoading) return <Loading />;
+  const heading = (
+    <PageTitle
+      eyebrow="YOUR PITCHSIDE WORKSPACE"
+      title={`Good to see you, ${me?.full_name.split(" ")[0]}.`}
+      subtitle="A little less admin. A little more time for the game."
+      action={
+        <Link href="/post-job" className="button">
+          <Plus size={18} />
+          Post a cover request
+        </Link>
+      }
+    />
+  );
+  if (jobsLoading || bookingsLoading || notesLoading)
+    return (
+      <>
+        {heading}
+        <Loading />
+      </>
+    );
   if (jobsError || bookingsError || notesError)
     return (
       <section className="panel padded">
@@ -1308,17 +1340,7 @@ function Dashboard() {
     );
   return (
     <>
-      <PageTitle
-        eyebrow="YOUR PITCHSIDE WORKSPACE"
-        title={`Good to see you, ${me?.full_name.split(" ")[0]}.`}
-        subtitle="A little less admin. A little more time for the game."
-        action={
-          <Link href="/post-job" className="button">
-            <Plus size={18} />
-            Post a cover request
-          </Link>
-        }
-      />
+      {heading}
       <div className="dashboard-banner">
         <div>
           <Badge tone="light">READY FOR THE NEXT GAME</Badge>
@@ -1483,8 +1505,7 @@ function AuthPage({
   verify?: boolean;
 }) {
   const { refresh, notify } = useApp(),
-    router = useRouter(),
-    params = useSearchParams();
+    router = useRouter();
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [name, setName] = useState(""),
@@ -1496,6 +1517,8 @@ function AuthPage({
   const verifying = verify || pendingVerification;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Read the return URL only on submit so the form can be prerendered.
+    const next = new URLSearchParams(window.location.search).get("next");
     setBusy(true);
     setError("");
     try {
@@ -1514,7 +1537,6 @@ function AuthPage({
       if (verifying) await api("/auth/verify-email", "POST", { email, code });
       else await api("/auth/login", "POST", { email, password });
       await refresh();
-      const next = params.get("next");
       const account = await api("/v1/me");
       router.push(
         next && isInternalDestination(next)
@@ -3699,7 +3721,7 @@ function BookingDetail({ id }: { id: string }) {
   );
 }
 function Quotes() {
-  const { data, error, reload } = useData("/v1/quotes"),
+  const { data, error, reload, loading } = useData("/v1/quotes"),
     { notify } = useApp();
   return (
     <>
@@ -3709,6 +3731,7 @@ function Quotes() {
       />
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="panel">
+        {loading && <Loading />}
         {data?.map((q: any) => (
           <div className="list-row" key={q.id}>
             <div className="grow">
@@ -4123,7 +4146,7 @@ function Messages() {
 }
 function Notifications() {
   const { me } = useApp();
-  const { data, reload, error } = useData("/v1/notifications");
+  const { data, reload, error, loading } = useData("/v1/notifications");
   return (
     <>
       <PageTitle
@@ -4143,6 +4166,7 @@ function Notifications() {
       />
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="panel">
+        {loading && <Loading />}
         {data?.map((n: any) => (
           <Link
             href={n.href}
@@ -4500,7 +4524,7 @@ function Profile() {
   );
 }
 function Availability() {
-  const { data, reload, error } = useData("/v1/availability"),
+  const { data, reload, error, loading } = useData("/v1/availability"),
     { notify } = useApp();
   const [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
@@ -4558,6 +4582,7 @@ function Availability() {
         </form>
         <section className="panel padded">
           <h2>Unavailable periods</h2>
+          {loading && <Loading />}
           {data?.map((b: any) => (
             <div className="credential" key={b.id}>
               <div className="grow">
@@ -4594,7 +4619,7 @@ function Availability() {
   );
 }
 function Organisation() {
-  const { data, reload, error } = useData("/v1/organisations"),
+  const { data, reload, error, loading } = useData("/v1/organisations"),
     { notify } = useApp();
   const [selected, setSelected] = useState("");
   const [name, setName] = useState(""),
@@ -4632,6 +4657,7 @@ function Organisation() {
         Refresh team
       </Button>
       {error && <ErrorBox>{error}</ErrorBox>}
+      {loading && <Loading />}
       {data?.invitations.map((i: any) => (
         <div className="panel padded" key={i.id}>
           <h3>Invitation to {i.name}</h3>
@@ -4974,7 +5000,9 @@ function Preferences() {
   );
 }
 function Earnings() {
-  const { data } = useData("/v1/earnings");
+  const { data, loading, error } = useData("/v1/earnings");
+  if (loading) return <Loading />;
+  if (error) return <ErrorBox>{error}</ErrorBox>;
   const sum = (status: string) =>
     data
       ?.filter((b: any) => b.payout_status === status)
@@ -6276,9 +6304,21 @@ function Content() {
   );
 }
 export default function Platform() {
+  return (
+    <RouteFrame>
+      <Suspense fallback={<RouteLoading />}>
+        <Content />
+      </Suspense>
+    </RouteFrame>
+  );
+}
+
+export function PlatformShell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<any>(null),
     [loading, setLoading] = useState(true),
     [toast, setToast] = useState("");
+  const path = usePathname();
+  const lastPath = useRef(path);
   const refreshVersion = useRef(0);
   const refresh = useCallback(async () => {
     const version = ++refreshVersion.current;
@@ -6291,6 +6331,11 @@ export default function Platform() {
       if (version === refreshVersion.current) setLoading(false);
     }
   }, []);
+  useEffect(() => {
+    // Keep signed-in permissions current without unmounting the next screen.
+    if (lastPath.current !== path && me) void refresh();
+    lastPath.current = path;
+  }, [path, me, refresh]);
   useEffect(() => {
     void refresh();
     const revalidate = () => {
@@ -6325,11 +6370,7 @@ export default function Platform() {
   return (
     <Context.Provider value={{ me, loading, refresh, notify: setToast }}>
       <Header />
-      <RouteFrame>
-        <Suspense fallback={<Loading />}>
-          <Content />
-        </Suspense>
-      </RouteFrame>
+      {children}
       <Footer />
       {toast && (
         <div className="toast" role="status">

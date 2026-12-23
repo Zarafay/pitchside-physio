@@ -350,6 +350,7 @@ strong {
   font-size: 14px;
   font-weight: 700;
 }
+.mobile-login,
 .mobile-menu {
   display: none;
 }
@@ -479,6 +480,7 @@ strong {
   color: var(--green);
 }
 .search-panel .field {
+  min-width: 0;
   margin: 0;
 }
 .search-panel .field > span {
@@ -487,12 +489,69 @@ strong {
   font-weight: 500;
   letter-spacing: 0.03em;
 }
-.search-panel select {
-  padding: 4px 0;
-  border: 0;
+.filter-anchor {
+  position: relative;
+}
+.filter-anchor button {
+  width: 100%;
   min-height: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
+  border-radius: 5px;
+}
+.filter-anchor button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.filter-anchor svg {
+  flex-shrink: 0;
+}
+.filter-anchor button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.filter-anchor [role="listbox"] {
+  position: absolute;
+  z-index: 1;
+  width: max(100%, 195px);
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 8px 28px #103e3026;
+}
+.filter-anchor [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 10px;
+  font-weight: 500;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.filter-anchor [role="option"][aria-selected="true"] {
+  color: var(--green);
+  font-weight: 700;
+}
+.filter-anchor [role="option"][data-active="true"],
+.filter-anchor [role="option"]:hover {
+  background: #eaf4eb;
+  color: var(--dark);
 }
 .sports-strip {
   display: flex;
@@ -2022,6 +2081,25 @@ strong {
     width: 90px;
   }
 }
+@media (max-width: 720px) {
+  .search-panel {
+    grid-template-columns: 0.86fr 1.14fr;
+    gap: 18px;
+    padding: 20px;
+  }
+  .search-panel .button {
+    grid-column: 1 / -1;
+  }
+  .opportunity-filter + .opportunity-filter [role="listbox"] {
+    right: 0;
+  }
+}
+@media (max-width: 359px) {
+  .search-panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
 @media (max-width: 560px) {
   .container {
     width: calc(100% - 36px);
@@ -2054,6 +2132,7 @@ strong {
   .login-link {
     display: none;
   }
+  .mobile-login,
   .mobile-menu {
     display: flex;
   }
@@ -2125,17 +2204,13 @@ strong {
     margin-top: -25px;
   }
   .search-panel {
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-    padding: 20px;
     border-radius: 8px;
   }
   .search-panel .button {
-    grid-column: 1/3;
     font-size: 13px;
     padding: 11px;
   }
-  .search-panel select {
+  .filter-anchor button {
     font-size: 12px;
   }
   .sports-strip {
@@ -2919,3 +2994,51 @@ strong {
 .venue-fields .stack { margin-top: 14px; padding-top: 14px; }
 .venue-fields .row { gap: 8px; }
 .venue-fields .row .button { padding-inline: 14px; }
+
+.route-loading {
+  min-height: 55vh;
+}
+.navigation-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 4px;
+  z-index: 10000;
+  pointer-events: none;
+  background: var(--green);
+}
+.navigation-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 35%;
+  background: var(--lime);
+  animation: navigation-sweep 1s ease-in-out infinite alternate;
+}
+@keyframes navigation-sweep {
+  to {
+    transform: translateX(186%);
+  }
+}
+.navigation-progress span {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 24px;
+  background: var(--dark);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  animation: navigation-label 150ms 180ms backwards;
+}
+@keyframes navigation-label {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress::before {
+    animation: none;
+  }
+}

@@ -50,16 +50,6 @@ export async function recoveryAdmin(db: DB, u: User, lock = false) {
     403,
     "An active administrator session is required.",
   );
-  const session = await one(
-    db,
-    "select * from private.active_auth_session($1,$2)",
-    [u.auth_session_id, u.id],
-  );
-  ensure(
-    session?.aal === "aal2" && session.factor_status === "verified",
-    403,
-    "Administrator authenticator verification changed. Sign in again.",
-  );
 }
 function result(outcome: keyof typeof feedback, replayed: boolean) {
   return { outcome, message: feedback[outcome], replayed };

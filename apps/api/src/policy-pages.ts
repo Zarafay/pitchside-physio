@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { recordEditorialChange } from "./editorial-notifications.ts";
 import type { Express } from "express";
 import { z } from "zod";
@@ -153,17 +154,11 @@ export function policyPageRoutes(app: Express) {
           "select is_admin,account_state,verification_status from public.profiles where id=$1 for share",
           [actor.id],
         );
-        const session = await one(
-          db,
-          "select * from private.active_auth_session($1,$2)",
-          [req.authSessionId, actor.id],
-        );
         ensure(
           person?.is_admin &&
             person.account_state === "active" &&
             person.verification_status !== "suspended" &&
-            session?.aal === "aal2" &&
-            session.factor_status === "verified",
+            (await liveWorkspaceSession(db, req.authSessionId, actor.id)),
           403,
           "Current administrator verification required.",
         );

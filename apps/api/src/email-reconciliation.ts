@@ -45,7 +45,7 @@ function check(d: any) {
   );
 }
 
-// Caller authenticates an MFA-verified administrator. Injection is test-only;
+// Caller verifies administrator access. Injection is test-only;
 // the HTTP command always uses the local adapter and accepts only a delivery ID.
 export async function reconcileLocalEmail(
   id: string,

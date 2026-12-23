@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { recordFlagNotice } from "./flag-notifications.ts";
 import type { Express } from "express";
 import { z } from "zod";
@@ -17,17 +18,11 @@ async function lockAdminAuthority(
     "select is_admin,account_state,verification_status from public.profiles where id=$1 for share",
     [actorId],
   );
-  const session = await one(
-    db,
-    "select * from private.active_auth_session($1,$2)",
-    [sessionId, actorId],
-  );
   ensure(
     p?.is_admin &&
       p.account_state === "active" &&
       p.verification_status !== "suspended" &&
-      session?.aal === "aal2" &&
-      session.factor_status === "verified",
+      (await liveWorkspaceSession(db, sessionId, actorId)),
     403,
     "Current administrator verification required.",
   );

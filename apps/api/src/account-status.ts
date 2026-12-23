@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { one, ensure, type DB } from "./db.ts";
 import { audit, emit } from "./events.ts";
 import { notifyEligibilityRisk } from "./eligibility-review.ts";
@@ -18,15 +19,10 @@ export async function requireCurrentAdministrator(
     403,
     "Administrator access changed.",
   );
-  const session = await one(
-    db,
-    "select * from private.active_auth_session($1,$2)",
-    [sessionId, actorId],
-  );
   ensure(
-    session?.aal === "aal2" && session.factor_status === "verified",
+    await liveWorkspaceSession(db, sessionId, actorId),
     403,
-    "Current authenticator verification required.",
+    "Current administrator session required.",
   );
 }
 // Caller locks all affected profiles in ID order before changing any account.

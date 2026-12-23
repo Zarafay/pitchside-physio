@@ -1,3 +1,4 @@
+import { administratorSession } from "./workspace-session.ts";
 import { auditStaffRead } from "./staff-read-audit.ts";
 import type { Express } from "express";
 import { z } from "zod";
@@ -44,7 +45,7 @@ async function liveActor(db: DB, u: User, staff = false) {
     [u.id],
   );
   ensure(
-    p && (!staff || (u.is_admin && u.mfa_verified && p.is_admin)),
+    p && (!staff || (administratorSession(u) && p.is_admin)),
     403,
     "Current account authority required.",
   );

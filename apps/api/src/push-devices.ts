@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { ensure, one, rows, transaction, type DB } from "./db.ts";
@@ -53,15 +54,10 @@ export async function registerDevice(
       "Sign in again to register this device.",
     );
     if (profile.is_admin) {
-      const proof = await one(
-        db,
-        "select * from private.active_auth_session($1,$2)",
-        [sessionId, userId],
-      );
       ensure(
-        proof?.aal === "aal2" && proof.factor_status === "verified",
+        await liveWorkspaceSession(db, sessionId, userId),
         403,
-        "Complete authenticator verification.",
+        "Sign in again to register this device.",
       );
     }
     await db.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [

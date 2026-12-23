@@ -1,3 +1,7 @@
+import {
+  administratorSession,
+  liveWorkspaceSession,
+} from "./workspace-session.ts";
 import { randomUUID } from "node:crypto";
 import type { Express } from "express";
 import { z } from "zod";
@@ -245,7 +249,7 @@ export async function caseFilesView(
   page = 1,
 ) {
   const { b, c } = await caseAccess(db, caseId, actor);
-  const staff = actor.is_admin && actor.mfa_verified;
+  const staff = administratorSession(actor);
   const list = await rows(
     db,
     `select ${projection},case when $3 then (select full_name from public.profiles where id=owner_id) else null end owner_name from private.case_files where case_id=$1 and ($3 or owner_id=$2) order by created_at desc,id desc limit 21 offset $4`,
@@ -290,7 +294,7 @@ async function readCaseFile(
     [fileId, caseId],
   );
   ensure(
-    f && (f.owner_id === actor.id || (actor.is_admin && actor.mfa_verified)),
+    f && (f.owner_id === actor.id || administratorSession(actor)),
     404,
     "Supporting file not found.",
   );
@@ -349,7 +353,10 @@ export function caseFileRoutes(app: Express) {
     ensure(claims, 401, "Please sign in again.");
     const current = await readCaseFile(pool, id, fileId, {
       ...actor,
-      is_admin: !!live.is_admin && !!claims.mfa_verified,
+      is_admin: !!live.is_admin && actor.is_admin,
+      admin_password_verified:
+        !!claims.password_verified &&
+        (await liveWorkspaceSession(pool, claims.session_id, actor.id)),
       mfa_verified: !!claims.mfa_verified,
     });
     ensure(

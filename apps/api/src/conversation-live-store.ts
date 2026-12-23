@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { AppError, ensure, one, pool } from "./db.ts";
@@ -41,12 +42,19 @@ export function createConversationLiveStore(
     await lockConversationAccess(db, binding.conversation_id, binding.user_id);
     const identity = await one(
       db,
-      `select p.is_admin or exists(select 1 from private.staff_access a where a.user_id=p.id and cardinality(a.permissions)>0) needs_mfa
+      `select p.is_admin, not p.is_admin and exists(select 1 from private.staff_access a where a.user_id=p.id and cardinality(a.permissions)>0) needs_mfa
        from public.profiles p where p.id=$1`,
       [binding.user_id],
     );
     ensure(
-      !identity?.needs_mfa || binding.mfa_verified,
+      identity &&
+        (!identity.needs_mfa || binding.mfa_verified) &&
+        (!identity.is_admin ||
+          (await liveWorkspaceSession(
+            db,
+            binding.session_id,
+            binding.user_id,
+          ))),
       403,
       "Conversation access changed.",
     );

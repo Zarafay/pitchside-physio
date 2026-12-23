@@ -18,17 +18,8 @@ import {
   type TransferProvider,
 } from "./transfer-provider.ts";
 async function authority(db: DB, u: User) {
-  await currentFinance(db, u,true);
+  await currentFinance(db, u, true);
   ensure(u.auth_session_id, 403, "Active administrator session required.");
-  const s = await one(db, "select * from private.active_auth_session($1,$2)", [
-    u.auth_session_id,
-    u.id,
-  ]);
-  ensure(
-    s?.aal === "aal2" && s.factor_status === "verified",
-    403,
-    "Administrator authenticator verification changed.",
-  );
 }
 async function bookingLock(db: DB, id: string) {
   const b = await one(

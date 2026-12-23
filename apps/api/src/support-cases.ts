@@ -1,3 +1,7 @@
+import {
+  administratorSession,
+  departmentSession,
+} from "./workspace-session.ts";
 import { auditStaffRead } from "./staff-read-audit.ts";
 import { enqueueGuestUpdate } from "./guest-support-updates.ts";
 import {
@@ -44,11 +48,7 @@ export const supportCommand = z.discriminatedUnion("action", [
 ]);
 // Full-admin callers (such as email recovery) must not inherit delegated support access.
 export async function currentAdmin(db: DB, u: User) {
-  ensure(
-    u.is_admin && u.mfa_verified,
-    403,
-    "Administrator authenticator verification required.",
-  );
+  ensure(administratorSession(u), 403, "Current workspace access required.");
   ensure(
     await one(
       db,
@@ -61,9 +61,9 @@ export async function currentAdmin(db: DB, u: User) {
 }
 export async function currentSupportStaff(db: DB, u: User) {
   ensure(
-    (u.is_admin || u.staff_permissions?.includes("support")) && u.mfa_verified,
+    departmentSession(u, "support"),
     403,
-    "Administrator authenticator verification required.",
+    "Current workspace access required.",
   );
   ensure(
     await one(
@@ -151,11 +151,7 @@ export async function readSupportCase(db: DB, id: string, u: User) {
     [u.id],
   );
   ensure(p, 403, "Account access changed.");
-  const isAdmin = !!(
-    p.is_admin &&
-    (u.is_admin || u.staff_permissions?.includes("support")) &&
-    u.mfa_verified
-  );
+  const isAdmin = !!(p.is_admin && departmentSession(u, "support"));
   const conversation = c.conversation_id
     ? await accessibleConversation(db, c.conversation_id, u.id)
     : null;
@@ -454,10 +450,7 @@ export function supportCaseRoutes(app: Express) {
         [u.id],
       );
       ensure(p, 403, "Account access changed.");
-      const manager =
-        p.is_admin &&
-        (u.is_admin || u.staff_permissions?.includes("support")) &&
-        u.mfa_verified;
+      const manager = p.is_admin && departmentSession(u, "support");
       privileged = !!manager;
       return readAdminPage(
         db,

@@ -147,6 +147,7 @@ beforeAll(async () => {
     expect(me.status, me.data.error).toBe(200);
     ids[role] = me.data.id;
   }
+  // Retain the original token to test that upgrading invalidates its AAL1 access.
   tokens.adminPassword = tokens.admin;
   const factor = await call("/auth/mfa/enroll", "admin", "POST", {
     name: "Temporary suite authenticator",
@@ -3629,7 +3630,7 @@ describe("Organisation and administrator role matrix", () => {
   // Eight identity batches now cover more than 100 routes. Preserve the real
   // 300-request/minute IP limit and allow its reset waits to finish. The old
   // three-minute deadline expired during valid rate-limit waits as routes grew.
-  it("denies every administrative endpoint to every non-admin role and password-only administrators", async () => {
+  it("denies admin endpoints to non-admin roles and stale pre-upgrade tokens", async () => {
     const id = randomUUID();
     // Discover the live source contract; adding an admin route automatically
     // expands this HTTP matrix instead of silently leaving a stale allowlist.
@@ -4766,7 +4767,7 @@ describe("Organisation and administrator role matrix", () => {
 });
 
 describe("Administrator MFA boundary", () => {
-  it("rejects password-only administrator operations and direct profile reads", async () => {
+  it("rejects the stale pre-MFA token after session upgrade, including direct profile reads", async () => {
     const me = await call("/v1/me", "adminPassword");
     expect(me.status).toBe(200);
     expect(me.data.admin_mfa_required).toBe(true);

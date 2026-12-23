@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "../workspace-session.ts";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { readMarketplacePolicy } from "../marketplace-settings.ts";
@@ -43,9 +44,9 @@ async function authority(db: DB, u: Actor, j: any) {
         "select 1 from private.staff_access where user_id=$1 and cardinality(permissions)>0",
         [u.id],
       ))) ||
-      (session.aal === "aal2" && session.factor_status === "verified"),
+      (await liveWorkspaceSession(db, u.auth_session_id, u.id)),
     403,
-    "Administrator authenticator verification required.",
+    "Current workspace session required.",
   );
   ensure(
     await manages(db, p, j),

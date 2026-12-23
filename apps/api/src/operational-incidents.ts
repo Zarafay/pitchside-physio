@@ -1,3 +1,4 @@
+import { liveWorkspaceSession } from "./workspace-session.ts";
 import { startSecurityReview } from "./security-activity.ts";
 import {
   localWorkerTasks,
@@ -386,13 +387,8 @@ export function operationalIncidentRoutes(app: Express) {
         "select * from private.security_activity_reports where incident_id=$1 for update",
         [id],
       );
-      const session = await one(
-        db,
-        "select * from private.active_auth_session($1,$2)",
-        [req.authSessionId, actor.id],
-      );
       ensure(
-        session?.aal === "aal2" && session?.factor_status === "verified",
+        await liveWorkspaceSession(db, req.authSessionId, actor.id),
         403,
         "Administrator sign-in changed.",
       );

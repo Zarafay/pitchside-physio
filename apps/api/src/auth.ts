@@ -1,3 +1,8 @@
+import {
+  administratorSession,
+  liveWorkspaceSession,
+  passwordLogin,
+} from "./workspace-session.ts";
 import { origins } from "./origins.ts";
 import {
   createClient,
@@ -62,6 +67,7 @@ export async function activeSession(token: string, userId: string) {
     [claims.session_id, userId],
   );
   if (!session) return null;
+  claims.password_verified = passwordLogin(claims, session.aal);
   claims.mfa_verified =
     claims.aal === "aal2" &&
     session.aal === "aal2" &&
@@ -211,10 +217,17 @@ export async function identify(
           ? (staff?.permissions ?? [])
           : [];
         req.user.mfa_verified = claims.mfa_verified;
+        req.user.admin_password_verified =
+          req.user.admin_role &&
+          claims.password_verified &&
+          (await liveWorkspaceSession(pool, claims.session_id, req.user.id));
+        // Only a full admin may use a password session. A delegated staff
+        // member still has no permissions until their factor is verified.
+        req.user.is_admin = administratorSession(req.user);
         req.user.admin_mfa_required =
-          (req.user.is_admin || req.user.staff_role) && !claims.mfa_verified;
-        // Public projections also consult this flag, outside user(req).
-        req.user.is_admin = req.user.is_admin && claims.mfa_verified;
+          (req.user.admin_role || req.user.staff_role) &&
+          !req.user.is_admin &&
+          !claims.mfa_verified;
       }
     }
     next();
@@ -233,7 +246,7 @@ export function user(req: Request) {
   if (u.admin_mfa_required)
     throw new AppError(
       403,
-      "Complete authenticator verification to access your administrator workspace.",
+      "Complete authenticator verification to access your workspace.",
     );
   return u;
 }

@@ -608,7 +608,7 @@ it("keeps permission state immutable to runtime SQL and rolls back grants with t
       "select private.change_staff_access($1,$2,$3,$4,'{}','access_removed')",
       [f.people.requester.id, f.people.admin.id, randomUUID(), s.revision],
     ),
-  ).rejects.toThrow(/MFA/);
+  ).rejects.toThrow(/Current administrator session required/);
   await pool.query(
     "alter table private.outbox add constraint test_staff_atomic check(event_type<>'staff.access_changed') not valid",
   );
