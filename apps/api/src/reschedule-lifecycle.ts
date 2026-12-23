@@ -224,7 +224,7 @@ export async function respondProposal(
       [b.id, r.id],
     );
     await db.query(
-      "update public.jobs j set starts_at=r.starts_at,arrival_at=r.proposed_arrival_at,ends_at=r.ends_at,version=j.version+1 from public.reschedule_requests r where j.id=$1 and r.id=$2",
+      "update public.jobs j set starts_at=r.starts_at,arrival_at=r.proposed_arrival_at,ends_at=r.ends_at,end_estimated=false,version=j.version+1 from public.reschedule_requests r where j.id=$1 and r.id=$2",
       [b.job_id, r.id],
     );
   }

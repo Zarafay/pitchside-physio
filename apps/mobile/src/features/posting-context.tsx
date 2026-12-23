@@ -32,6 +32,12 @@ export function PostingContext({
       role: "Personal request",
       can_post: true,
     },
+    {
+      id: "new-team",
+      name: "A team",
+      role: "Create a new team",
+      can_post: true,
+    },
     ...(teams ?? []),
   ];
   return (

@@ -88,6 +88,15 @@ import { PayerAssignment, PaymentRequests } from "./payer-management";
 import { CredentialInformation } from "./credential-information";
 import { AdminCredentials } from "./admin-credentials";
 import { AdminManagement } from "./admin-management";
+import {
+  counties,
+  arrivalOptions,
+  defaultCoverTimes,
+  coverSchedule,
+  coverPreview,
+  responsibilities,
+} from "@pitchside/contracts/cover";
+import { useVenueSearch } from "@pitchside/contracts/use-venue-search";
 import { irelandToUTC } from "@pitchside/contracts/time";
 import React, {
   useState,
@@ -144,34 +153,6 @@ const sports = [
   "Athletics",
   "Other",
 ];
-const counties = [
-  "Dublin",
-  "Cork",
-  "Galway",
-  "Kildare",
-  "Wicklow",
-  "Meath",
-  "Limerick",
-  "Waterford",
-  "Kerry",
-  "Mayo",
-  "Clare",
-  "Donegal",
-  "Wexford",
-  "Westmeath",
-  "Offaly",
-  "Laois",
-  "Kilkenny",
-  "Tipperary",
-  "Carlow",
-  "Louth",
-  "Monaghan",
-  "Cavan",
-  "Longford",
-  "Leitrim",
-  "Roscommon",
-  "Sligo",
-];
 const money = (n: number) =>
   new Intl.NumberFormat("en-IE", {
     style: "currency",
@@ -191,6 +172,10 @@ const time = (d: string) =>
     minute: "2-digit",
     timeZone: "Europe/Dublin",
   });
+const scheduleTime = (value: string, start: string) =>
+  date(value) === date(start)
+    ? time(value)
+    : time(value) + " (" + date(value) + ")";
 const label = (s: string) => (s || "").replaceAll("_", " ");
 async function fetchAPI(path: string, init: RequestInit) {
   const abort = new AbortController();
@@ -469,7 +454,8 @@ function JobCard({
           {!compact && (
             <span>
               <Clock size={16} />
-              {time(j.starts_at)} – {time(j.ends_at)}
+              {time(j.starts_at)} – {scheduleTime(j.ends_at, j.starts_at)}
+              {j.end_estimated && " (estimated end)"}
             </span>
           )}
         </div>
@@ -1723,6 +1709,106 @@ function AuthPage({
     </div>
   );
 }
+function VenueFields({
+  venue,
+  county,
+  value,
+  onVenue,
+  onPoint,
+  disabled,
+  onSearching,
+}: {
+  venue: string;
+  county: string;
+  value: MapPoint | null;
+  onVenue: (value: string) => void;
+  onPoint: (point: MapPoint | null) => void;
+  disabled?: boolean;
+  onSearching?: (busy: boolean) => void;
+}) {
+  const search = useVenueSearch(api, onPoint);
+  useEffect(() => {
+    onSearching?.(search.busy);
+  }, [onSearching, search.busy]);
+  const canSearch = !disabled && !search.busy && venue.trim().length >= 3;
+  return (
+    <div className="venue-fields">
+      <div className="venue-query">
+        <Field label="Venue, Eircode or address">
+          <input
+            value={venue}
+            required
+            maxLength={180}
+            disabled={disabled}
+            placeholder="e.g. Aviva Stadium, Lansdowne Road"
+            onChange={(e) => {
+              search.reset();
+              onVenue(e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (canSearch) void search.search(venue, county);
+              }
+            }}
+          />
+        </Field>
+        <Button
+          className="secondary"
+          disabled={!canSearch}
+          onClick={() => search.search(venue, county)}
+        >
+          <Search size={17} />
+          {search.busy ? "Searching…" : "Find venue"}
+        </Button>
+      </div>
+      <p className="small muted">
+        Search with Photon to add a pin to your listing. Check the pin before
+        posting. ©{" "}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+        >
+          OpenStreetMap contributors
+        </a>
+      </p>
+      <div role="status">
+        {search.message && <p className="notice">{search.message}</p>}
+      </div>
+      {search.matches.length > 1 && (
+        <Field label="Matching venues">
+          <select
+            value={search.matches.findIndex(
+              (m) =>
+                m.latitude === value?.latitude &&
+                m.longitude === value?.longitude,
+            )}
+            onChange={(e) =>
+              search.choose(search.matches[Number(e.target.value)])
+            }
+          >
+            {search.matches.map((m, i) => (
+              <option key={m.label} value={i}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <MapPointPicker
+        key={search.message}
+        initiallyOpen={search.matches.length > 0}
+        value={value}
+        onChange={(point) => {
+          search.reset();
+          onPoint(point);
+        }}
+        disabled={disabled || search.busy}
+      />
+    </div>
+  );
+}
 function EditJob({ id }: { id: string }) {
   const { data: j, error } = useData(`/v1/jobs/${id}`),
     router = useRouter(),
@@ -1731,6 +1817,8 @@ function EditJob({ id }: { id: string }) {
     [venue, setVenue] = useState<string | null>(null),
     [description, setDescription] = useState<string | null>(null);
   const [point, setPoint] = useState<MapPoint | null | undefined>(undefined);
+  const [finish, setFinish] = useState("");
+  const [searching, setSearching] = useState(false);
   if (error) return <ErrorBox>{error}</ErrorBox>;
   if (!j) return <Loading />;
   return (
@@ -1753,6 +1841,9 @@ function EditJob({ id }: { id: string }) {
                 (point === undefined ? venuePoint(j) : point)?.longitude ??
                 null,
               description: description ?? j.description,
+              ...(j.end_estimated && finish
+                ? { ends_at: irelandToUTC(finish) }
+                : {}),
             });
             notify(
               "Opportunity updated; affected practitioners will be notified.",
@@ -1770,29 +1861,40 @@ function EditJob({ id }: { id: string }) {
             required
           />
         </Field>
-        <Field label="Venue">
-          <input
-            value={venue ?? j.venue}
-            onChange={(e) => {
-              setVenue(e.target.value);
-              setPoint(null);
-            }}
-            required
-          />
-        </Field>
-        <MapPointPicker
+        <VenueFields
+          venue={venue ?? j.venue}
+          county={j.county}
           value={point === undefined ? venuePoint(j) : point}
-          onChange={setPoint}
+          onVenue={(text) => {
+            setVenue(text);
+            setPoint(null);
+          }}
+          onPoint={setPoint}
+          onSearching={setSearching}
         />
-        <Field label="Description">
+        {j.end_estimated && (
+          <Field
+            label="Confirm cover end (optional, Ireland time)"
+            hint={`Leave blank to keep the estimated finish of ${date(j.ends_at)} at ${time(j.ends_at)}.`}
+          >
+            <input
+              type="datetime-local"
+              value={finish}
+              onChange={(e) => setFinish(e.target.value)}
+            />
+          </Field>
+        )}
+        <Field label="Description (optional)">
           <textarea
             rows={6}
             value={description ?? j.description}
             onChange={(e) => setDescription(e.target.value)}
-            required
+            maxLength={5000}
           />
         </Field>
-        <Button type="submit">Save changes & request reconfirmation</Button>
+        <Button type="submit" disabled={searching}>
+          Save changes & request reconfirmation
+        </Button>
       </form>
     </div>
   );
@@ -1897,7 +1999,8 @@ function JobDetail({ id }: { id: string }) {
               <span>
                 Cover hours
                 <strong>
-                  {time(j.starts_at)} – {time(j.ends_at)}
+                  {time(j.starts_at)} – {scheduleTime(j.ends_at, j.starts_at)}
+                  {j.end_estimated && " (estimated end)"}
                 </strong>
               </span>
             </div>
@@ -1923,7 +2026,7 @@ function JobDetail({ id }: { id: string }) {
           </section>
           <section className="detail-section">
             <h2>About the opportunity</h2>
-            <p className="preserve">{j.description}</p>
+            {j.description && <p className="preserve">{j.description}</p>}
             <h3>What you’ll be doing</h3>
             <ul className="check-list">
               {j.duties.map((d: string) => (
@@ -1935,7 +2038,8 @@ function JobDetail({ id }: { id: string }) {
             </ul>
             <h3>Good to know</h3>
             <p>
-              Arrive by {time(j.arrival_at)} (Ireland time). {j.equipment}.
+              Arrive by {scheduleTime(j.arrival_at, j.starts_at)} (Ireland
+              time). {j.equipment}.
             </p>
             {!fixture && (
               <p>
@@ -2408,9 +2512,14 @@ function PostJob() {
   );
   const [requestKey] = useState(() => crypto.randomUUID());
   const [ack, setAck] = useState<Record<string, boolean>>({});
-  const { data: contexts, error: contextError } = useData(
-    "/v1/organisations/contexts",
-  );
+  const [teamName, setTeamName] = useState("");
+  const [teamCounty, setTeamCounty] = useState("Dublin");
+  const [searching, setSearching] = useState(false);
+  const {
+    data: contexts,
+    error: contextError,
+    reload: reloadTeams,
+  } = useData("/v1/organisations/contexts");
   const [step, setStep] = useState(0),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -2421,11 +2530,8 @@ function PostJob() {
     sport: "Rugby",
     county: "Dublin",
     venue: "",
-    date: "",
+    ...defaultCoverTimes,
     application_cutoff: "",
-    start: "14:00",
-    end: "17:00",
-    arrival: "13:30",
     profession: "Physiotherapist",
     description: "",
     duties: ["Pitchside first aid"],
@@ -2450,6 +2556,38 @@ function PostJob() {
         ? { venue_latitude: null, venue_longitude: null }
         : {}),
     });
+  const preview = coverPreview(v, replacement?.template);
+  const newTeam = step === 0 && v.organisation_id === "new-team";
+  async function advance() {
+    if (!validStep()) return;
+    if (newTeam) {
+      if (teamName.trim().length < 3) {
+        setError("Enter a team name of at least 3 characters.");
+        return;
+      }
+      setBusy(true);
+      try {
+        const { id } = await api("/v1/organisations", "POST", {
+          name: teamName.trim(),
+          county: teamCounty,
+        });
+        setV((old: any) => ({
+          ...old,
+          organisation_id: id,
+          organisation_label: teamName.trim(),
+          county: replacementId || old.venue ? old.county : teamCounty,
+        }));
+        setTeamName("");
+        await reloadTeams();
+      } catch (e: any) {
+        setError(e.message);
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    setStep(step + 1);
+  }
   const steps = [
     "Cover type",
     "Sport & event",
@@ -2462,11 +2600,21 @@ function PostJob() {
     const required = [
       ["organisation_id"],
       ["title"],
-      ["venue", "date", "start", "end", "arrival"],
-      ["description"],
+      ["venue", "date", "start"],
+      [],
       ["contact_name"],
       [],
     ][step];
+    if (step === 2 && !replacementId) {
+      if (preview.error || v.venue.trim().length < 3) {
+        setError(preview.error || "Enter a venue, Eircode or address.");
+        return false;
+      }
+      if (Date.parse(coverSchedule(v).arrival_at) <= Date.now()) {
+        setError("Choose a future arrival time.");
+        return false;
+      }
+    }
     if (required.some((k) => !String(v[k]).trim())) {
       setError("Please complete the required fields.");
       return false;
@@ -2497,15 +2645,7 @@ function PostJob() {
           v.cover_type !== "fixture" && v.application_cutoff
             ? irelandToUTC(v.application_cutoff)
             : null,
-        starts_at: replacementId
-          ? replacement.template.starts_at
-          : irelandToUTC(`${v.date}T${v.start}`),
-        ends_at: replacementId
-          ? replacement.template.ends_at
-          : irelandToUTC(`${v.date}T${v.end}`),
-        arrival_at: replacementId
-          ? replacement.template.arrival_at
-          : irelandToUTC(`${v.date}T${v.arrival}`),
+        ...(!replacementId && coverSchedule(v)),
         budget: v.budget ? Math.round(Number(v.budget) * 100) : null,
         payment_basis:
           v.cover_type === "fixture" ? "Per fixture" : "Agreed directly",
@@ -2545,7 +2685,9 @@ function PostJob() {
               {date(replacement.template.starts_at)}{" "}
               {time(replacement.template.starts_at)} · End:{" "}
               {date(replacement.template.ends_at)}{" "}
-              {time(replacement.template.ends_at)} (Ireland time)
+              {time(replacement.template.ends_at)}
+              {replacement.template.end_estimated && " (estimated end)"}{" "}
+              (Ireland time)
             </>
           )}
         </p>
@@ -2581,10 +2723,18 @@ function PostJob() {
               <Field label="Who are you posting for?">
                 <select
                   value={v.organisation_id}
-                  onChange={(e) => set("organisation_id", e.target.value)}
+                  disabled={busy}
+                  onChange={(e) =>
+                    setV({
+                      ...v,
+                      organisation_id: e.target.value,
+                      organisation_label: "",
+                    })
+                  }
                 >
                   <option value="">Choose yourself or a team</option>
                   <option value="personal">Myself — personal request</option>
+                  <option value="new-team">A team — create a new team</option>
                   {contexts?.map((o: any) => (
                     <option key={o.id} value={o.id} disabled={!o.can_post}>
                       {o.name} · {o.role}
@@ -2593,10 +2743,40 @@ function PostJob() {
                   ))}
                 </select>
               </Field>
+              {newTeam && (
+                <>
+                  <div className="form-grid">
+                    <Field label="Team name">
+                      <input
+                        value={teamName}
+                        maxLength={160}
+                        disabled={busy}
+                        onChange={(e) => setTeamName(e.target.value)}
+                        placeholder="Club or team name"
+                      />
+                    </Field>
+                    <Field label="Team county">
+                      <select
+                        value={teamCounty}
+                        disabled={busy}
+                        onChange={(e) => setTeamCounty(e.target.value)}
+                      >
+                        {counties.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </Field>
+                  </div>
+                  <p className="notice">
+                    Continuing creates a team in Club &amp; team with you as
+                    owner. You can use it again for future requests.
+                  </p>
+                </>
+              )}
               {contextError && <ErrorBox>{contextError}</ErrorBox>}
               <p className="small muted">
-                This choice applies only to this request. You remain the initial
-                payer and booking completer.
+                You’ll be responsible for payment and confirming that cover was
+                provided.
               </p>
               <p>What kind of support are you looking for?</p>
               {[
@@ -2621,7 +2801,7 @@ function PostJob() {
                     "choice-card " + (v.cover_type === id ? "selected" : "")
                   }
                   key={id}
-                  disabled={!!replacementId && id !== "fixture"}
+                  disabled={busy || (!!replacementId && id !== "fixture")}
                   onClick={() => set("cover_type", id)}
                 >
                   <span className="radio-dot" />
@@ -2667,80 +2847,116 @@ function PostJob() {
           )}
           {step === 2 && (
             <>
-              <div className="form-grid">
-                <Field label="County">
-                  <select
-                    disabled={!!replacementId}
-                    value={v.county}
-                    onChange={(e) => set("county", e.target.value)}
-                  >
-                    {counties.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Venue">
-                  <input
-                    disabled={!!replacementId}
-                    value={v.venue}
-                    onChange={(e) => set("venue", e.target.value)}
-                    placeholder="Ground name and address"
-                  />
-                </Field>
-                {!replacementId && (
-                  <div style={{ gridColumn: "1 / -1" }}>
-                    <MapPointPicker
-                      value={venuePoint(v)}
-                      onChange={(p) =>
-                        setV((old: any) => ({
-                          ...old,
-                          venue_latitude: p?.latitude ?? null,
-                          venue_longitude: p?.longitude ?? null,
-                        }))
+              {replacementId ? (
+                <p>
+                  {v.venue}, {v.county} · Original fixture times and venue are
+                  fixed.
+                </p>
+              ) : (
+                <>
+                  <div className="form-grid cover-times">
+                    <Field label="Date">
+                      <input
+                        type="date"
+                        min={new Date().toLocaleDateString("sv-SE", {
+                          timeZone: "Europe/Dublin",
+                        })}
+                        value={v.date}
+                        onChange={(e) => set("date", e.target.value)}
+                      />
+                    </Field>
+                    <Field
+                      label={
+                        v.cover_type === "fixture"
+                          ? "Match start time"
+                          : "Start time"
                       }
-                      disabled={busy}
-                    />
-                    <p className="small muted">
-                      Optional, visible with your opportunity. A precise venue
-                      pin helps practitioners find work within their travel
-                      radius.
-                    </p>
+                    >
+                      <input
+                        type="time"
+                        value={v.start}
+                        onChange={(e) => set("start", e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Arrive before the start">
+                      <select
+                        value={v.lead}
+                        onChange={(e) => set("lead", e.target.value)}
+                      >
+                        {arrivalOptions.map(([id, name]) => (
+                          <option value={id} key={id}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    {v.lead === "custom" && (
+                      <Field label="Minutes before the start">
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={1440}
+                          placeholder="e.g. 75"
+                          value={v.customMinutes}
+                          onChange={(e) => set("customMinutes", e.target.value)}
+                        />
+                      </Field>
+                    )}
+                    <Field label="Cover end time (optional)">
+                      <input
+                        type="time"
+                        value={v.end}
+                        onChange={(e) => set("end", e.target.value)}
+                      />
+                    </Field>
                   </div>
-                )}
-                <Field label="Date">
-                  <input
-                    type="date"
-                    min={new Date().toISOString().slice(0, 10)}
-                    disabled={!!replacementId}
-                    value={v.date}
-                    onChange={(e) => set("date", e.target.value)}
+                  <div className="cover-arrival" role="status">
+                    <Clock size={20} />
+                    <div>
+                      <strong>
+                        {preview.arrival
+                          ? "Arrive by " + preview.arrival
+                          : v.date && v.start
+                            ? preview.error
+                            : "Choose a date and start time to see the arrival time."}
+                      </strong>
+                      {!v.end && (
+                        <div className="small">
+                          {preview.end && "Estimated end " + preview.end + ". "}
+                          Without an end time, the calendar reserves three hours
+                          from the start.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <Field label="County">
+                    <select
+                      value={v.county}
+                      onChange={(e) => set("county", e.target.value)}
+                    >
+                      {counties.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <VenueFields
+                    key={v.county}
+                    county={v.county}
+                    venue={v.venue}
+                    value={venuePoint(v)}
+                    onSearching={setSearching}
+                    onVenue={(text) => set("venue", text)}
+                    onPoint={(p) =>
+                      setV((old: any) => ({
+                        ...old,
+                        venue_latitude: p?.latitude ?? null,
+                        venue_longitude: p?.longitude ?? null,
+                      }))
+                    }
                   />
-                </Field>
-                <Field label="Arrive by">
-                  <input
-                    type="time"
-                    disabled={!!replacementId}
-                    value={v.arrival}
-                    onChange={(e) => set("arrival", e.target.value)}
-                  />
-                </Field>
-                <Field label="Fixture starts">
-                  <input
-                    type="time"
-                    disabled={!!replacementId}
-                    value={v.start}
-                    onChange={(e) => set("start", e.target.value)}
-                  />
-                </Field>
-                <Field label="Cover ends">
-                  <input
-                    type="time"
-                    disabled={!!replacementId}
-                    value={v.end}
-                    onChange={(e) => set("end", e.target.value)}
-                  />
-                </Field>
-              </div>
+                </>
+              )}
               {v.cover_type !== "fixture" && (
                 <Field label="Application cutoff (optional, Ireland time)">
                   <input
@@ -2775,9 +2991,10 @@ function PostJob() {
                   ))}
                 </select>
               </Field>
-              <Field label="Describe the cover you need">
+              <Field label="Describe the cover you need (optional)">
                 <textarea
                   rows={5}
+                  maxLength={5000}
                   value={v.description}
                   onChange={(e) => set("description", e.target.value)}
                   placeholder="Tell practitioners about the team, event and responsibilities. Do not include private contact or medical details."
@@ -2785,12 +3002,7 @@ function PostJob() {
               </Field>
               <div className="field">
                 <span>Responsibilities</span>
-                {[
-                  "Pitchside first aid",
-                  "Pre-match strapping",
-                  "Post-match assessment",
-                  "Warm-up support",
-                ].map((d) => (
+                {responsibilities.map((d) => (
                   <label className="check-label" key={d}>
                     <input
                       type="checkbox"
@@ -2862,6 +3074,7 @@ function PostJob() {
                     ? "Myself — personal request"
                     : contexts?.find((o: any) => o.id === v.organisation_id)
                         ?.name ||
+                      v.organisation_label ||
                       "Selected team unavailable — refresh before posting"}
                 </dd>
                 <dt>Cover</dt>
@@ -2874,14 +3087,23 @@ function PostJob() {
                 </dd>
                 <dt>Date & time</dt>
                 <dd>
-                  {v.date} · {v.start}–{v.end}
+                  {v.date} · {v.start}–{preview.end}
+                  {preview.estimated && " (estimated end)"}
                 </dd>
+                <dt>Arrive by</dt>
+                <dd>{preview.arrival} (Ireland time)</dd>
+                {v.duties.length > 0 && (
+                  <>
+                    <dt>Responsibilities</dt>
+                    <dd>{v.duties.join(", ")}</dd>
+                  </>
+                )}
                 <dt>Practitioner</dt>
                 <dd>{v.profession}</dd>
                 <dt>Budget</dt>
                 <dd>{v.budget ? `€${v.budget}` : "Open to quotes"}</dd>
               </dl>
-              <p>{v.description}</p>
+              {v.description && <p>{v.description}</p>}
               {replacementId && (
                 <div className="stack">
                   {Object.entries(replacementAcknowledgements).map(
@@ -2915,18 +3137,23 @@ function PostJob() {
           <div className="wizard-actions">
             <Button
               className="secondary"
-              disabled={step === 0 || busy}
+              disabled={step === 0 || busy || searching}
               onClick={() => setStep(step - 1)}
             >
               Back
             </Button>
             {step < 5 ? (
               <Button
-                onClick={() => {
-                  if (validStep()) setStep(step + 1);
-                }}
+                disabled={
+                  busy || searching || (!!replacementId && !replacement)
+                }
+                onClick={advance}
               >
-                Continue
+                {newTeam
+                  ? busy
+                    ? "Creating…"
+                    : "Create team & continue"
+                  : "Continue"}
               </Button>
             ) : (
               <Button
@@ -3068,7 +3295,7 @@ function BookingDetail({ id }: { id: string }) {
       </Link>
       <PageTitle
         title={b.title}
-        subtitle={`${date(b.starts_at)} · ${time(b.starts_at)}–${time(b.ends_at)} · ${b.venue}`}
+        subtitle={`${date(b.starts_at)} · ${time(b.starts_at)}–${scheduleTime(b.ends_at, b.starts_at)}${b.end_estimated ? " (estimated end)" : ""} · ${b.venue}`}
         action={<Badge>{label(b.status)}</Badge>}
       />
       {adminReview && (

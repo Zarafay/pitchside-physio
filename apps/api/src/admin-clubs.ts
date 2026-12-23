@@ -77,7 +77,7 @@ export function adminClubRoutes(app: Express) {
     where j.organisation_id=$1 and ($2='' or strpos(lower(j.title||' '||j.sport||' '||j.county),lower($2))>0)
     and ($3='all' or ($3='removed' and j.removed_at is not null) or ($3='active' and ${liveJob}) or (j.removed_at is null and j.status=$3)) and $4='all'`;
       else if (v.view === "bookings")
-        source = `select b.id,b.job_id,j.title,j.sport,j.county,b.status,b.payment_status,b.payout_status,b.starts_at,b.ends_at,b.fee,b.platform_fee,b.currency,b.payer_id,
+        source = `select b.id,b.job_id,j.title,j.sport,j.county,b.status,b.payment_status,b.payout_status,b.starts_at,b.ends_at,j.end_estimated,b.fee,b.platform_fee,b.currency,b.payer_id,
     payer.full_name payer_name,case when b.identity_revealed_at is not null then practitioner.full_name else null end practitioner_name,
     (select count(*)::int from public.cases c where c.booking_id=b.id and c.status<>'resolved') open_cases,b.created_at sort_at
     from public.bookings b join public.jobs j on j.id=b.job_id join public.profiles payer on payer.id=b.payer_id join public.profiles practitioner on practitioner.id=b.practitioner_id

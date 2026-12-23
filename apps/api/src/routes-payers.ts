@@ -200,7 +200,7 @@ export function payerRoutes(app: Express) {
     const u = user(req);
     const result = await rows(
       pool,
-      `select r.id,r.job_id,r.status,r.job_version,r.expires_at,r.created_at,j.title,j.sport,j.county,j.venue,j.starts_at,j.ends_at,j.arrival_at,j.budget,j.version current_job_version,j.status job_status,o.name organisation_name
+      `select r.id,r.job_id,r.status,r.job_version,r.expires_at,r.created_at,j.title,j.sport,j.county,j.venue,j.starts_at,j.ends_at,j.end_estimated,j.arrival_at,j.budget,j.version current_job_version,j.status job_status,o.name organisation_name
       from private.payer_requests r join public.jobs j on j.id=r.job_id join public.organisations o on o.id=j.organisation_id
       join public.memberships m on m.organisation_id=o.id and m.user_id=$1
       where r.proposed_payer_id=$1 order by r.created_at desc,r.id desc limit 50`,

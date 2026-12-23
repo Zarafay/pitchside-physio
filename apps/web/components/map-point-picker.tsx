@@ -12,15 +12,17 @@ export function MapPointPicker({
   label = "Venue pin",
   disabled = false,
   readOnly = false,
+  initiallyOpen = false,
 }: {
   value: MapPoint | null;
   onChange?: (p: MapPoint | null) => void;
   readOnly?: boolean;
+  initiallyOpen?: boolean;
   radius?: number;
   label?: string;
   disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(initiallyOpen),
     frame = useRef<HTMLIFrameElement>(null);
   const origin = process.env.PITCHSIDE_MAP_ORIGIN || (typeof window === "undefined" ? "" : window.location.origin);
   useEffect(() => {
@@ -53,7 +55,7 @@ export function MapPointPicker({
             ? `Point selected · ${value.latitude.toFixed(4)}, ${value.longitude.toFixed(4)}`
             : "No point selected"}
       </p>
-      <div className="row">
+      <div className="row gap wrap">
         <button
           type="button"
           className="button secondary"
@@ -72,7 +74,7 @@ export function MapPointPicker({
         {value && !readOnly && (
           <button
             type="button"
-            className="button ghost"
+            className="button secondary"
             disabled={disabled || (readOnly && !value)}
             onClick={() => {
               onChange?.(null);
@@ -88,9 +90,12 @@ export function MapPointPicker({
           <p className="small muted">
             {readOnly
               ? "The pin stays fixed as you move the map. Map tiles are provided by OpenStreetMap."
-              : "Zoom in, move the map to your location and confirm. Map tiles are provided by OpenStreetMap."}
+              : value
+                ? "Your pin is set. To adjust it, move the map and confirm the new centre."
+                : "Zoom in, move the map to your location and confirm. Map tiles are provided by OpenStreetMap."}
           </p>
           <iframe
+            key={mapFragment(value, radius, readOnly)}
             ref={frame}
             title={`${label} map`}
             src={

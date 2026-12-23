@@ -2888,3 +2888,34 @@ strong {
 .admin-club-workspace h3, .admin-club-workspace p { margin: 0; }
 .admin-club-workspace .club-record-list { display: grid; gap: 16px; }
 .admin-club-workspace article > .button { justify-self: start; }
+
+.cover-times > .field, .venue-query .field, .wizard-panel {
+  min-width: 0;
+}
+.cover-arrival {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f1f6e9;
+  color: var(--green);
+  padding: 16px;
+  margin-bottom: 22px;
+  border-radius: 8px;
+}
+.cover-arrival svg { flex-shrink: 0; }
+.cover-arrival .small { margin-top: 4px; }
+.venue-fields { margin-bottom: 22px; }
+.venue-query {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.venue-query .field { flex: 1 1 240px; margin: 0; }
+.venue-fields a { text-decoration: underline; }
+.venue-fields .notice { overflow-wrap: anywhere; }
+
+.venue-fields .small { margin-block: 8px 14px; }
+.venue-fields .stack { margin-top: 14px; padding-top: 14px; }
+.venue-fields .row { gap: 8px; }
+.venue-fields .row .button { padding-inline: 14px; }

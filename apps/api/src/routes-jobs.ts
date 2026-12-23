@@ -1,3 +1,4 @@
+import { searchVenues } from "./venue-search.ts";
 import { opportunitySearchRoutes } from "./opportunity-search.ts";
 import { saveOpportunity } from "./saved-opportunities.ts";
 import { prepareReplacement, linkReplacement } from "./replacement-cover.ts";
@@ -25,6 +26,25 @@ import {
 } from "./domain.ts";
 export function jobsRoutes(app: Express) {
   opportunitySearchRoutes(app);
+  app.post("/api/v1/venues/search", async (req, res) => {
+    user(req);
+    const { venue, county } = z
+      .object({
+        venue: z.string().trim().min(3).max(180),
+        county: z.string().trim().min(2).max(60),
+      })
+      .parse(req.body);
+    try {
+      res.json(await searchVenues(venue, county));
+    } catch {
+      res
+        .status(503)
+        .json({
+          error:
+            "Venue search is unavailable. Try again or choose a point on the map.",
+        });
+    }
+  });
   app.post("/api/v1/jobs/:id/reopen", async (req, res) => {
     const u = user(req),
       v = z
@@ -73,7 +93,7 @@ export function jobsRoutes(app: Express) {
       const v = jobInput.parse({
         ...j,
         starts_at: new Date(j.starts_at).toISOString(),
-        ends_at: new Date(j.ends_at).toISOString(),
+        ends_at: j.end_estimated ? null : new Date(j.ends_at).toISOString(),
         arrival_at: new Date(j.arrival_at).toISOString(),
         requested_application_deadline: j.requested_application_deadline
           ? new Date(j.requested_application_deadline).toISOString()
@@ -119,10 +139,20 @@ export function jobsRoutes(app: Express) {
             409,
             "A linked replacement must keep the original fixture time and location.",
           );
-      const keys = Object.keys(v);
+      const endEstimated = Object.hasOwn(req.body, "ends_at")
+        ? req.body.ends_at === null
+        : j.end_estimated;
+      if (linked)
+        ensure(
+          endEstimated === j.end_estimated,
+          409,
+          "Keep the original cover end.",
+        );
+      const updates = { ...v, end_estimated: endEstimated };
+      const keys = Object.keys(updates);
       await db.query(
         `update public.jobs set ${keys.map((k, i) => `${k}=$${i + 2}`).join(",")},version=version+1 where id=$1`,
-        [j.id, ...Object.values(v)],
+        [j.id, ...Object.values(updates)],
       );
       if (j.cover_type !== "fixture")
         await db.query(
@@ -296,12 +326,16 @@ export function jobsRoutes(app: Express) {
             );
       if (replacement?.existing) return replacement.existing;
       const organisation = await postingOrganisation(db, u.id, context);
-      const keys = Object.keys(data);
+      const values = {
+        ...data,
+        end_estimated: replacement?.endEstimated ?? req.body.ends_at == null,
+      };
+      const keys = Object.keys(values);
       const j = await one(
         db,
         `insert into public.jobs(${keys.join(",")},owner_id,payer_id,organisation_id,status) values(${keys.map((_, i) => "$" + (i + 1)).join(",")},$${keys.length + 1},$${keys.length + 1},$${keys.length + 2},$${keys.length + 3}) returning *`,
         [
-          ...Object.values(data),
+          ...Object.values(values),
           u.id,
           organisation,
           data.cover_type === "fixture" ? "open" : "awaiting_payment",

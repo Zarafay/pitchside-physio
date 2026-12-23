@@ -39,7 +39,7 @@ export function bookingNotificationPhase(b: any, now: Date) {
   return hours === undefined ? null : { type: "booking.reminder", hours };
 }
 
-export const scheduledBookingProjection = `select b.*,j.title,j.venue,j.county,j.arrival_at,j.starts_at as fixture_starts_at,j.duties,j.equipment,j.organisation_id,
+export const scheduledBookingProjection = `select b.*,j.title,j.venue,j.county,j.arrival_at,j.starts_at as fixture_starts_at,j.end_estimated,j.duties,j.equipment,j.organisation_id,
   exists(select 1 from public.cases c where c.booking_id=b.id and c.status<>'resolved') as has_open_case,
   clock_timestamp() as db_now from public.bookings b join public.jobs j on j.id=b.job_id`;
 
@@ -97,7 +97,7 @@ export async function scheduledBookingContext(
         [recipient],
       ));
   if (!allowed) return null;
-  const context = `${b.title}\nVenue: ${b.venue}, ${b.county}\nArrival: ${format(b.arrival_at)}\nFixture: ${format(b.fixture_starts_at)} – ${format(b.ends_at)}\nAll times Europe/Dublin.`;
+  const context = `${b.title}\nVenue: ${b.venue}, ${b.county}\nArrival: ${format(b.arrival_at)}\nFixture: ${format(b.fixture_starts_at)} – ${format(b.ends_at)}${b.end_estimated ? " (estimated end)" : ""}\nAll times Europe/Dublin.`;
   let action: string;
   if (phase.type === "booking.reminder") {
     const instructions = [

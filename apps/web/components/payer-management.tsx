@@ -199,6 +199,7 @@ export function PaymentRequests({ request }: { request: Request }) {
             </p>
             <p>
               Fixture: {when(r.starts_at)} – {when(r.ends_at)}
+              {r.end_estimated && " (estimated end)"}
               <br />
               Arrival: {when(r.arrival_at)}
               <br />

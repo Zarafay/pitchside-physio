@@ -16,34 +16,7 @@ export const infoTitles = {
 } as const;
 export const isInfoPage = (path: string): path is keyof typeof infoTitles =>
   Object.prototype.hasOwnProperty.call(infoTitles, path);
-export const counties = [
-  "Carlow",
-  "Cavan",
-  "Clare",
-  "Cork",
-  "Donegal",
-  "Dublin",
-  "Galway",
-  "Kerry",
-  "Kildare",
-  "Kilkenny",
-  "Laois",
-  "Leitrim",
-  "Limerick",
-  "Longford",
-  "Louth",
-  "Mayo",
-  "Meath",
-  "Monaghan",
-  "Offaly",
-  "Roscommon",
-  "Sligo",
-  "Tipperary",
-  "Waterford",
-  "Westmeath",
-  "Wexford",
-  "Wicklow",
-];
+export { counties } from "@pitchside/contracts/cover";
 export const sports = [
   "Rugby",
   "Soccer",

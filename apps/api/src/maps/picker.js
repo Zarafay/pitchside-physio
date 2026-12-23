@@ -43,8 +43,11 @@
     document.title = "Venue location";
     document.querySelector(".crosshair").hidden = true;
     button.hidden = true;
+  }
+  if (readOnly || (hasPoint && !params.has("radius"))) {
     L.circleMarker([lat, lon], {
       radius: 9,
+      interactive: false,
       color: "#fff",
       weight: 3,
       fillColor: "#18583e",

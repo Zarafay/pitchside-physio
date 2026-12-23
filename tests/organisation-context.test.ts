@@ -365,6 +365,47 @@ describe("Explicit organisation posting and membership isolation", () => {
       ]))!.organisation_id,
     ).toBeNull();
   });
+  it("saves team cover without an end or description, then accepts a confirmed finish", async () => {
+    const result = await call("/jobs", "owner", "POST", {
+      ...job,
+      organisation_id: orgs[0],
+      ends_at: null,
+      description: undefined,
+      duties: ["Taping"],
+      venue_latitude: 53.33,
+      venue_longitude: -6.22,
+    });
+    expect(result.status, result.data.error).toBe(201);
+    const path = "/jobs/" + result.data.id;
+    const saved = (await call(path)).data;
+    expect(saved).toMatchObject({
+      organisation_id: orgs[0],
+      description: "",
+      duties: ["Taping"],
+      end_estimated: true,
+      ends_at: new Date(Date.parse(job.starts_at) + 3 * 3600000).toISOString(),
+      arrival_at: job.arrival_at,
+      venue_latitude: 53.33,
+      venue_longitude: -6.22,
+    });
+    const edit = await call(path, "owner", "PATCH", { description: "" });
+    expect(edit.data.end_estimated).toBe(true);
+    const confirmed = await call(path, "owner", "PATCH", {
+      ends_at: job.ends_at,
+    });
+    expect(confirmed.data).toMatchObject({
+      ends_at: job.ends_at,
+      end_estimated: false,
+    });
+    expect(
+      (
+        await call("/venues/search", "anonymous", "POST", {
+          venue: "Public stadium",
+          county: "Dublin",
+        })
+      ).status,
+    ).toBe(401);
+  });
   it("serializes concurrent team creation at the account membership limit", async () => {
     for (let i = 0; i < 19; i++) {
       const o = await one(

@@ -168,6 +168,7 @@ export function PayerManagement({
               </Text>
               <Text style={s.body}>
                 Fixture: {when(r.starts_at)} – {when(r.ends_at)}
+                {r.end_estimated && " (estimated end)"}
                 {"\n"}Arrival: {when(r.arrival_at)}
                 {"\n"}Request expires: {when(r.expires_at)}
                 {"\n"}All times Ireland

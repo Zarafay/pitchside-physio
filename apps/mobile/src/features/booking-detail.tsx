@@ -215,7 +215,10 @@ export function BookingDetail({
               Booked for: {b.organisation_name || "Personal request"}
             </Text>
             <Text style={s.text}>Arrival: {when(b.starts_at)}</Text>
-            <Text style={s.text}>Finish: {when(b.ends_at)}</Text>
+            <Text style={s.text}>
+              {b.end_estimated ? "Estimated finish" : "Finish"}:{" "}
+              {when(b.ends_at)}
+            </Text>
             <Text style={s.text}>
               {b.venue} · {b.county}
             </Text>

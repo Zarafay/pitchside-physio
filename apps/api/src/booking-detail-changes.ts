@@ -22,7 +22,7 @@ export const bookingDetailsInput = z
     county: z.string().trim().min(2).max(60),
     venue: z.string().trim().min(3).max(180),
     profession: z.string().trim().min(2).max(80),
-    description: z.string().trim().min(10).max(5000),
+    description: z.string().trim().max(5000),
     duties: z.array(z.string().trim().min(1).max(80)).max(20),
     equipment: z.string().trim().max(120),
     contact_name: z.string().trim().max(100),

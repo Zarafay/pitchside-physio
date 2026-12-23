@@ -4,7 +4,12 @@ export const bookingDetailFields = [
   { key: "county", label: "County", max: 60, min: 2 },
   { key: "venue", label: "Venue", max: 180, min: 3 },
   { key: "profession", label: "Required profession", max: 80, min: 2 },
-  { key: "description", label: "Cover instructions", max: 5000, min: 10 },
+  {
+    key: "description",
+    label: "Cover instructions (optional)",
+    max: 5000,
+    min: 0,
+  },
   { key: "duties", label: "Duties (one per line)", max: 1619, min: 0 },
   { key: "equipment", label: "Equipment", max: 120, min: 0 },
   { key: "contact_name", label: "On-site contact name", max: 100, min: 0 },

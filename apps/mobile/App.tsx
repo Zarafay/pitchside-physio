@@ -55,6 +55,15 @@ import { isInfoPage, infoTitles, selectedCover } from "./src/discovery";
 import { PublicInfo, ExploreLinks } from "./src/features/public-info";
 import { hosted, mobileConversationSocket } from "./src/api-url";
 import { useForeground } from "./src/components/use-foreground";
+import {
+  arrivalOptions,
+  defaultCoverTimes,
+  coverSchedule,
+  coverPreview,
+  responsibilities,
+} from "@pitchside/contracts/cover";
+import { useVenueSearch } from "@pitchside/contracts/use-venue-search";
+import { CoverCounty, CoverOptions } from "./src/features/cover-options";
 import { PostingContext } from "./src/features/posting-context";
 import { ProfilePhoto } from "./src/features/profile-photo";
 import React, { useEffect, useState, useCallback, useRef } from "react";
@@ -242,18 +251,28 @@ function Workspace() {
     sport: "Rugby",
     county: "Dublin",
     venue: "",
-    date: "",
+    ...defaultCoverTimes,
     application_cutoff: "",
-    start: "14:00",
-    end: "17:00",
-    arrival: "13:30",
+    duties: ["Pitchside first aid"],
     profession: "Physiotherapist",
     description: "",
     budget: "",
     contact_name: "",
     contact_phone: "",
   });
+  const [teamName, setTeamName] = useState("");
+  const [teamCounty, setTeamCounty] = useState("Dublin");
+  const newTeam = step === 0 && form.organisation_id === "new-team";
+  const preview = coverPreview(form, replacement?.template);
+  const setPoint = (p: ReturnType<typeof venuePoint>) =>
+    setForm((old: any) => ({
+      ...old,
+      venue_latitude: p?.latitude ?? null,
+      venue_longitude: p?.longitude ?? null,
+    }));
+  const search = useVenueSearch(request, setPoint);
   const field = (key: string, value: string) => {
+    if (key === "county" || key === "venue") search.reset();
     if (
       replacementId &&
       ["sport", "county", "venue", "date", "start", "end", "arrival"].includes(
@@ -1060,6 +1079,11 @@ function Workspace() {
             <View style={s.card}>
               <Text style={s.subheading}>The details</Text>
               <Text style={s.body}>◷ {when(job.starts_at)}</Text>
+              <Text style={s.body}>Arrive by {when(job.arrival_at)}</Text>
+              <Text style={s.body}>
+                {job.end_estimated ? "Estimated finish" : "Finish"} ·{" "}
+                {when(job.ends_at)}
+              </Text>
               <Text style={s.body}>⌖ {job.venue}</Text>
               <MapPointPicker
                 readOnly
@@ -1067,7 +1091,9 @@ function Workspace() {
                 value={venuePoint(job)}
               />
               <Text style={s.body}>{job.profession}</Text>
-              <Text style={s.body}>{job.description}</Text>
+              {!!job.description && (
+                <Text style={s.body}>{job.description}</Text>
+              )}
               {job.duties.map((d: string) => (
                 <Text style={s.body} key={d}>
                   ✓ {d}
@@ -1833,6 +1859,21 @@ function Workspace() {
                         }))
                       }
                     />
+                    {newTeam && (
+                      <>
+                        {input("Team name", teamName, setTeamName, {
+                          maxLength: 160,
+                        })}
+                        <CoverCounty
+                          label="Team county"
+                          value={teamCounty}
+                          onChange={setTeamCounty}
+                        />
+                        {notice(
+                          "Continuing creates a team in Club & team with you as owner. You can use it again for future requests.",
+                        )}
+                      </>
+                    )}
                     <Text style={s.subheading}>Cover type</Text>
                     {(replacementId
                       ? ["fixture"]
@@ -1889,43 +1930,113 @@ function Workspace() {
                         Start: {when(replacement?.template?.starts_at)}
                         {"\n"}
                         End: {when(replacement?.template?.ends_at)}
+                        {replacement?.template?.end_estimated &&
+                          " (estimated end)"}
                       </Text>
                     ) : (
                       <>
-                        {input("County", form.county, (v) =>
-                          field("county", v),
-                        )}
-                        {input("Venue name and address", form.venue, (v) =>
-                          field("venue", v),
-                        )}
-                        <MapPointPicker
-                          value={venuePoint(form)}
-                          onChange={(p) =>
-                            setForm((old: any) => ({
-                              ...old,
-                              venue_latitude: p?.latitude ?? null,
-                              venue_longitude: p?.longitude ?? null,
-                            }))
-                          }
-                          disabled={busy}
-                        />
-                        <Text style={s.small}>
-                          Optional, visible with your opportunity. A precise
-                          venue pin helps practitioners find work within their
-                          travel radius.
-                        </Text>
+                        <Text style={s.body}>Date</Text>
                         {input("Date (YYYY-MM-DD)", form.date, (v) =>
                           field("date", v),
                         )}
-                        {input("Arrival (HH:mm)", form.arrival, (v) =>
-                          field("arrival", v),
-                        )}
-                        {input("Fixture start (HH:mm)", form.start, (v) =>
+                        <Text style={s.body}>
+                          {form.cover_type === "fixture"
+                            ? "Match start time"
+                            : "Start time"}
+                        </Text>
+                        {input("Start time (HH:mm)", form.start, (v) =>
                           field("start", v),
                         )}
+                        <Text style={s.body}>Arrive before the start</Text>
+                        <CoverOptions
+                          choices={arrivalOptions.map(([, name]) => name)}
+                          selected={
+                            arrivalOptions.find(
+                              ([id]) => id === form.lead,
+                            )?.[1] ?? ""
+                          }
+                          onSelect={(name) =>
+                            field(
+                              "lead",
+                              arrivalOptions.find(
+                                ([, text]) => text === name,
+                              )![0],
+                            )
+                          }
+                        />
+                        {form.lead === "custom" &&
+                          input(
+                            "Minutes before the start",
+                            form.customMinutes,
+                            (v) => field("customMinutes", v),
+                            { keyboardType: "number-pad" },
+                          )}
+                        <Text style={s.body}>Cover end time (optional)</Text>
                         {input("Cover end (HH:mm)", form.end, (v) =>
                           field("end", v),
                         )}
+                        {preview.arrival &&
+                          notice(
+                            "Arrive by " +
+                              preview.arrival +
+                              (preview.estimated
+                                ? " · Estimated end " + preview.end
+                                : ""),
+                          )}
+                        {!form.end && (
+                          <Text style={s.small}>
+                            Without an end time, the calendar reserves three
+                            hours from the start.
+                          </Text>
+                        )}
+                        <CoverCounty
+                          value={form.county}
+                          onChange={(v) => field("county", v)}
+                        />
+                        {input(
+                          "Venue, Eircode or address",
+                          form.venue,
+                          (v) => field("venue", v),
+                          { maxLength: 180 },
+                        )}
+                        {search.busy ? (
+                          <ActivityIndicator />
+                        ) : (
+                          form.venue.trim().length >= 3 &&
+                          button(
+                            "Find venue",
+                            () => void search.search(form.venue, form.county),
+                            true,
+                          )
+                        )}
+                        <Text style={s.small}>
+                          Find venue sends this search to Photon and places a
+                          public pin. Check the location before posting. ©
+                          OpenStreetMap contributors ·
+                          openstreetmap.org/copyright
+                        </Text>
+                        {!!search.message && notice(search.message)}
+                        {search.matches.length > 1 &&
+                          search.matches.map((m) => (
+                            <View key={m.label}>
+                              {button(
+                                m.label,
+                                () => search.choose(m),
+                                m.latitude !== form.venue_latitude ||
+                                  m.longitude !== form.venue_longitude,
+                              )}
+                            </View>
+                          ))}
+                        <MapPointPicker
+                          key={search.message}
+                          initiallyOpen={search.matches.length > 0}
+                          value={venuePoint(form)}
+                          onChange={(p) => {
+                            search.reset();
+                            setPoint(p);
+                          }}
+                          disabled={busy || search.busy}
+                        />
                       </>
                     )}
                     {form.cover_type !== "fixture" &&
@@ -1945,11 +2056,24 @@ function Workspace() {
                       field("profession", v),
                     )}
                     {input(
-                      "Describe responsibilities and equipment",
+                      "Cover description (optional)",
                       form.description,
                       (v) => field("description", v),
-                      { multiline: true },
+                      { multiline: true, maxLength: 5000 },
                     )}
+                    <Text style={s.subheading}>Responsibilities</Text>
+                    <CoverOptions
+                      choices={responsibilities}
+                      selected={form.duties}
+                      onSelect={(d) =>
+                        setForm((old: any) => ({
+                          ...old,
+                          duties: old.duties.includes(d)
+                            ? old.duties.filter((item: string) => item !== d)
+                            : [...old.duties, d],
+                        }))
+                      }
+                    />
                   </>
                 ) : step === 4 ? (
                   <>
@@ -1988,9 +2112,18 @@ function Workspace() {
                       {form.venue}, {form.county}
                     </Text>
                     <Text style={s.body}>
-                      {form.date} · {form.start}–{form.end}
+                      {form.date} · {form.start}–{preview.end}
+                      {preview.estimated && " (estimated end)"}
                     </Text>
-                    <Text style={s.body}>{form.description}</Text>
+                    <Text style={s.body}>
+                      Arrive by {preview.arrival} (Ireland time)
+                    </Text>
+                    {form.duties.length > 0 && (
+                      <Text style={s.body}>{form.duties.join(", ")}</Text>
+                    )}
+                    {!!form.description && (
+                      <Text style={s.body}>{form.description}</Text>
+                    )}
                     {!!replacementId &&
                       Object.entries(replacementAcknowledgements).map(
                         ([key, text]) => (
@@ -2027,14 +2160,52 @@ function Workspace() {
                   </>
                 )}
                 {step < 5
-                  ? button("Continue", () => {
-                      if (step === 0 && !form.organisation_id) {
-                        setError("Choose who you are posting for.");
-                        return;
-                      }
-                      setError("");
-                      setStep(step + 1);
-                    })
+                  ? button(
+                      newTeam ? "Create team & continue" : "Continue",
+                      () =>
+                        act(async () => {
+                          if (step === 0 && !form.organisation_id)
+                            throw new Error("Choose who you are posting for.");
+                          if (newTeam) {
+                            if (teamName.trim().length < 3)
+                              throw new Error(
+                                "Enter a team name of at least 3 characters.",
+                              );
+                            const { id } = await request(
+                              "/v1/organisations",
+                              "POST",
+                              { name: teamName.trim(), county: teamCounty },
+                            );
+                            if (!isCurrentSession()) return;
+                            setForm((old: any) => ({
+                              ...old,
+                              organisation_id: id,
+                              organisation_label: teamName.trim(),
+                              county:
+                                replacementId || old.venue
+                                  ? old.county
+                                  : teamCounty,
+                            }));
+                            setTeamName("");
+                          }
+                          if (step === 2 && !replacementId) {
+                            if (search.busy)
+                              throw new Error(
+                                "Wait for the venue search to finish.",
+                              );
+                            if (
+                              Date.parse(coverSchedule(form).arrival_at) <=
+                              Date.now()
+                            )
+                              throw new Error("Choose a future arrival time.");
+                            if (form.venue.trim().length < 3)
+                              throw new Error(
+                                "Enter a venue, Eircode or address.",
+                              );
+                          }
+                          setStep(step + 1);
+                        }),
+                    )
                   : button("Create request", () =>
                       act(async () => {
                         if (
@@ -2058,19 +2229,10 @@ function Workspace() {
                             form.application_cutoff
                               ? irelandToUTC(form.application_cutoff)
                               : null,
-                          starts_at: replacementId
-                            ? replacement.template.starts_at
-                            : irelandToUTC(`${form.date}T${form.start}`),
-                          ends_at: replacementId
-                            ? replacement.template.ends_at
-                            : irelandToUTC(`${form.date}T${form.end}`),
-                          arrival_at: replacementId
-                            ? replacement.template.arrival_at
-                            : irelandToUTC(`${form.date}T${form.arrival}`),
+                          ...(!replacementId && coverSchedule(form)),
                           budget: form.budget
                             ? Math.round(Number(form.budget) * 100)
                             : null,
-                          duties: form.duties || ["Pitchside first aid"],
                           ...(replacementId
                             ? {
                                 starts_at: replacement.template.starts_at,

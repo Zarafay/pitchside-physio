@@ -108,6 +108,7 @@ export function bookingRoutes(app: Express) {
         venue: j.venue,
         starts_at: j.starts_at,
         ends_at: j.ends_at,
+        end_estimated: j.end_estimated,
         arrival_at: j.arrival_at,
         profession: j.profession,
         description: j.description,
@@ -229,7 +230,7 @@ export function bookingRoutes(app: Express) {
     const u = user(req);
     const bs = await rows(
       pool,
-      `select b.*,j.title,j.sport,j.county,j.venue,j.owner_id,j.organisation_id,o.name organisation_name from public.bookings b join public.jobs j on j.id=b.job_id left join public.organisations o on o.id=j.organisation_id where $1 in(b.requester_id,b.practitioner_id,b.payer_id) or exists(select 1 from public.memberships m where m.organisation_id=j.organisation_id and m.user_id=$1 and m.role in ('owner','manager')) order by b.starts_at`,
+      `select b.*,j.title,j.sport,j.county,j.venue,j.end_estimated,j.owner_id,j.organisation_id,o.name organisation_name from public.bookings b join public.jobs j on j.id=b.job_id left join public.organisations o on o.id=j.organisation_id where $1 in(b.requester_id,b.practitioner_id,b.payer_id) or exists(select 1 from public.memberships m where m.organisation_id=j.organisation_id and m.user_id=$1 and m.role in ('owner','manager')) order by b.starts_at`,
       [u.id],
     );
     res.json(await Promise.all(bs.map((b) => visible(pool, b, u))));

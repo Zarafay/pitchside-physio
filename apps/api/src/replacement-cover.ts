@@ -110,7 +110,7 @@ export async function prepareReplacement(
       409,
       "Replacement cover must keep the original sport and location.",
     );
-  return { b, v, hash };
+  return { b, v, hash, endEstimated: original.end_estimated };
 }
 export async function linkReplacement(db: DB, u: User, prepared: any, j: any) {
   const { b, v, hash } = prepared;

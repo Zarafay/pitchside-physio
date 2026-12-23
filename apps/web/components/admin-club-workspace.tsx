@@ -324,7 +324,8 @@ export function AdminClubWorkspace({ id, api }: { id: string; api: API }) {
                       <span className="badge">{label(x.status)}</span>
                     </div>
                     <p>
-                      {when(x.starts_at)}–{when(x.ends_at)} · Ireland time
+                      {when(x.starts_at)}–{when(x.ends_at)}
+                      {x.end_estimated && " (estimated end)"} · Ireland time
                     </p>
                     <p>
                       Practitioner:{" "}

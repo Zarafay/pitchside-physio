@@ -11,6 +11,7 @@ export type MapPickerProps = {
   value: MapPoint | null;
   onChange?: (p: MapPoint | null) => void;
   readOnly?: boolean;
+  initiallyOpen?: boolean;
   radius?: number;
   label?: string;
   disabled?: boolean;
@@ -22,8 +23,9 @@ export function MapPointPicker({
   label = "Venue pin",
   disabled = false,
   readOnly = false,
+  initiallyOpen = false,
 }: MapPickerProps) {
-  const [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(initiallyOpen),
     [error, setError] = useState("");
   const uri = API + "/v1/maps/picker" + mapFragment(value, radius, readOnly),
     base = uri.split("#")[0];
@@ -77,13 +79,16 @@ export function MapPointPicker({
           <Text style={s.small}>
             {readOnly
               ? "The pin stays fixed as you move the map. Map tiles are provided by OpenStreetMap."
-              : "Zoom in, move the map to your location and confirm. Map tiles are provided by OpenStreetMap."}
+              : value
+                ? "Your pin is set. To adjust it, move the map and confirm the new centre."
+                : "Zoom in, move the map to your location and confirm. Map tiles are provided by OpenStreetMap."}
           </Text>
           <View
             style={{ height: 380, borderRadius: 12, overflow: "hidden" }}
             pointerEvents={disabled ? "none" : "auto"}
           >
             <WebView
+              key={uri}
               source={{ uri }}
               originWhitelist={[new URL(API).origin]}
               onShouldStartLoadWithRequest={(r) => r.url.split("#")[0] === base}

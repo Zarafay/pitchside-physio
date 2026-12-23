@@ -13,6 +13,8 @@
     "./use-payout-account": "./src/use-payout-account.ts",
     "./notification-route": "./src/notification-route.ts",
     "./policies": "./src/policies.ts",
+    "./cover": "./src/cover.ts",
+    "./use-venue-search": "./src/use-venue-search.ts",
     "./time": "./src/time.ts",
     "./use-conversation": "./src/use-conversation.ts",
     "./replacement": "./src/replacement.ts",

@@ -9,8 +9,9 @@ export function MapPointPicker({
   label = "Venue pin",
   disabled = false,
   readOnly = false,
+  initiallyOpen = false,
 }: MapPickerProps) {
-  const [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(initiallyOpen),
     frame = useRef<HTMLIFrameElement>(null),
     origin = new URL(API).origin;
   useEffect(() => {
@@ -87,9 +88,12 @@ export function MapPointPicker({
           <span style={{ fontSize: 13, lineHeight: 1.5 }}>
             {readOnly
               ? "The pin stays fixed as you move the map. Map tiles are provided by OpenStreetMap."
-              : "Zoom in, move the map to your location and confirm. Map tiles are provided by OpenStreetMap."}
+              : value
+                ? "Your pin is set. To adjust it, move the map and confirm the new centre."
+                : "Zoom in, move the map to your location and confirm. Map tiles are provided by OpenStreetMap."}
           </span>
           <iframe
+            key={mapFragment(value, radius, readOnly)}
             ref={frame}
             title={`${label} map`}
             src={API + "/v1/maps/picker" + mapFragment(value, radius, readOnly)}

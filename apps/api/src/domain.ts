@@ -1,3 +1,4 @@
+import { estimatedCoverEnd } from "@pitchside/contracts/cover";
 import { recordSupportReply } from "./support-response.ts";
 import { recognitionBadges } from "./recognition.ts";
 import { provisionalPolicy as policy } from "@pitchside/contracts/policies";
@@ -26,11 +27,11 @@ export const jobInput = z
     venue_latitude: z.number().min(-90).max(90).nullable().default(null),
     venue_longitude: z.number().min(-180).max(180).nullable().default(null),
     starts_at: z.iso.datetime(),
-    ends_at: z.iso.datetime(),
+    ends_at: z.iso.datetime().nullish(),
     arrival_at: z.iso.datetime(),
     cover_type: z.enum(["fixture", "seasonal", "yearly"]).default("fixture"),
     profession: z.string().min(2).max(80).default("Physiotherapist"),
-    description: z.string().min(10).max(5000),
+    description: z.string().max(5000).default(""),
     duties: z.array(z.string().max(80)).default([]),
     equipment: z.string().max(120).default("Practitioner brings equipment"),
     budget: z.number().int().min(0).max(10000000).nullable().default(null),
@@ -40,6 +41,10 @@ export const jobInput = z
     contact_name: z.string().max(100).default(""),
     contact_phone: z.string().max(40).default(""),
   })
+  .transform((j) => ({
+    ...j,
+    ends_at: j.ends_at ?? estimatedCoverEnd(j.starts_at),
+  }))
   .refine(
     (j) => new Date(j.ends_at) > new Date(j.starts_at),
     "End must be after start",
@@ -190,7 +195,7 @@ export async function booking(db: DB, id: string, u: User, lock = false) {
   uuid.parse(id);
   const b = await one(
     db,
-    `select b.*,j.title,j.sport,j.county,j.venue,j.venue_latitude,j.venue_longitude,j.arrival_at,j.owner_id,j.organisation_id,o.name organisation_name,j.contact_name,j.contact_phone from public.bookings b join public.jobs j on j.id=b.job_id left join public.organisations o on o.id=j.organisation_id where b.id=$1${lock ? " for update of b" : ""}`,
+    `select b.*,j.title,j.sport,j.county,j.venue,j.venue_latitude,j.venue_longitude,j.arrival_at,j.end_estimated,j.owner_id,j.organisation_id,o.name organisation_name,j.contact_name,j.contact_phone from public.bookings b join public.jobs j on j.id=b.job_id left join public.organisations o on o.id=j.organisation_id where b.id=$1${lock ? " for update of b" : ""}`,
     [id],
   );
   ensure(b, 404, "Booking not found.");
